@@ -6,7 +6,6 @@ edition.workspace = true
 rust-version.workspace = true
 description = "🦀 Rusty CoolProp wrapper"
 readme = "../README.md"
-homepage.workspace = true
 repository.workspace = true
 license.workspace = true
 keywords = ["CoolProp", "fluids", "mixtures", "humid-air", "thermodynamics"]

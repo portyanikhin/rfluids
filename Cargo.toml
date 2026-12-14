@@ -15,7 +15,6 @@ members = [
 authors = ["Vladimir Portyanikhin <v.portyanikhin@ya.ru>"]
 edition = "2024"
 rust-version = "1.85.0"
-homepage = "https://github.com/portyanikhin/rfluids"
 repository = "https://github.com/portyanikhin/rfluids"
 license = "MIT"
 
