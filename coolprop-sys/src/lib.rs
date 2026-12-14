@@ -104,21 +104,23 @@ use std::{
     sync::{LazyLock, RwLock, RwLockReadGuard, RwLockWriteGuard},
 };
 
+#[cfg(all(target_os = "linux", target_arch = "aarch64"))]
+use coolprop_sys_linux_aarch64 as platform;
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+use coolprop_sys_linux_x86_64 as platform;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+use coolprop_sys_macos_aarch64 as platform;
+#[cfg(all(target_os = "macos", target_arch = "x86_64"))]
+use coolprop_sys_macos_x86_64 as platform;
+#[cfg(all(target_os = "windows", target_arch = "aarch64"))]
+use coolprop_sys_windows_aarch64 as platform;
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+use coolprop_sys_windows_x86_64 as platform;
+
 pub mod bindings;
 
 /// `CoolProp` dynamic library absolute path.
-#[cfg(all(target_os = "linux", target_arch = "aarch64"))]
-pub const COOLPROP_PATH: &str = coolprop_sys_linux_aarch64::COOLPROP_PATH;
-#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-pub const COOLPROP_PATH: &str = coolprop_sys_linux_x86_64::COOLPROP_PATH;
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-pub const COOLPROP_PATH: &str = coolprop_sys_macos_aarch64::COOLPROP_PATH;
-#[cfg(all(target_os = "macos", target_arch = "x86_64"))]
-pub const COOLPROP_PATH: &str = coolprop_sys_macos_x86_64::COOLPROP_PATH;
-#[cfg(all(target_os = "windows", target_arch = "aarch64"))]
-pub const COOLPROP_PATH: &str = coolprop_sys_windows_aarch64::COOLPROP_PATH;
-#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
-pub const COOLPROP_PATH: &str = coolprop_sys_windows_x86_64::COOLPROP_PATH;
+pub const COOLPROP_PATH: &str = platform::COOLPROP_PATH;
 
 /// Process-wide synchronization boundary for the loaded `CoolProp` dynamic library.
 ///
