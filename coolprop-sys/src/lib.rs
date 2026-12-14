@@ -101,7 +101,7 @@
 
 use std::{
     ops::Deref,
-    sync::{LazyLock, RwLock, RwLockReadGuard, RwLockWriteGuard},
+    sync::{LazyLock, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard},
 };
 
 #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
@@ -176,7 +176,7 @@ impl CoolPropLib {
     /// assert!(critical_temperature.is_finite());
     /// ```
     pub fn shared_access(&self) -> SharedAccess<'_> {
-        SharedAccess(self.0.read().unwrap_or_else(|err| err.into_inner()))
+        SharedAccess(self.0.read().unwrap_or_else(PoisonError::into_inner))
     }
 
     /// Acquires exclusive access to the native library.
@@ -200,7 +200,7 @@ impl CoolPropLib {
     /// }
     /// ```
     pub fn exclusive_access(&self) -> ExclusiveAccess<'_> {
-        ExclusiveAccess(self.0.write().unwrap_or_else(|err| err.into_inner()))
+        ExclusiveAccess(self.0.write().unwrap_or_else(PoisonError::into_inner))
     }
 }
 
