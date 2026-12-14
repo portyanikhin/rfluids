@@ -33,9 +33,9 @@ fn setup_target_dir() -> PathBuf {
 }
 
 fn setup_lib(src_dir: &Path, target_dir: &Path) {
-    let file_name = format!("{}{}{}", LIB_PREFIX, LIB_NAME, LIB_EXTENSION);
+    let file_name = format!("{LIB_PREFIX}{LIB_NAME}{LIB_EXTENSION}");
     let src_path = src_dir.join(&file_name);
     let target_path = target_dir.join(&file_name);
     fs::copy(&src_path, &target_path).expect("CoolProp library should be copied to `OUT_DIR`");
-    println!("cargo:rustc-link-lib=dylib={}", LIB_NAME);
+    println!("cargo:rustc-link-lib=dylib={LIB_NAME}");
 }
