@@ -582,8 +582,8 @@ mod tests {
         for kind in BinaryMixKind::iter() {
             // Given
             let min = kind.min_fraction();
-            let average = 0.5 * (kind.min_fraction() + kind.max_fraction());
             let max = kind.max_fraction();
+            let average = min.midpoint(max);
 
             // When
             let BinaryMix { kind: kind1, fraction: fraction1 } = kind.with_fraction(min).unwrap();

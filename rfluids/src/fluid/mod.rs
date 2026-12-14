@@ -319,7 +319,7 @@ mod tests {
         for kind in BinaryMixKind::iter() {
             // Given
             let sut = Fluid::from(
-                kind.with_fraction(0.5 * (kind.min_fraction() + kind.max_fraction())).unwrap(),
+                kind.with_fraction(kind.min_fraction().midpoint(kind.max_fraction())).unwrap(),
             );
 
             // When
