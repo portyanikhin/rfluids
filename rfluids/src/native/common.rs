@@ -321,7 +321,7 @@ mod tests {
             let res: String = sut.into();
 
             // Then
-            assert!(res.is_empty());
+            assert_eq!(res, "");
         }
 
         #[test]
@@ -333,7 +333,7 @@ mod tests {
             let res: String = sut.into();
 
             // Then
-            assert!(res.is_empty());
+            assert_eq!(res, "");
         }
 
         #[test]
