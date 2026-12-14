@@ -53,7 +53,7 @@ jobs:
       - name: Check for semantic differences
         run: |
           echo "🔍 Looking for generated bindings file..."
-          GENERATED=$(find target/debug/build/coolprop-sys-*/out -name "bindings.rs" | head -n 1)
+          GENERATED=$(find target/debug/build \( -path "target/debug/build/coolprop-sys/*/out/bindings.rs" -o -path "target/debug/build/coolprop-sys-*/out/bindings.rs" \) | head -n 1)
 
           if [ -z "$GENERATED" ]; then
             echo "❌ Error: Generated bindings file not found"
@@ -89,7 +89,7 @@ jobs:
             echo ""
             echo "To fix, regenerate and commit the bindings:"
             echo "  cargo build -p coolprop-sys --features regen-bindings"
-            echo "  cp target/debug/build/coolprop-sys-*/out/bindings.rs coolprop-sys/src/bindings_generated.rs"
+            echo "  cp target/debug/build/coolprop-sys/*/out/bindings.rs coolprop-sys/src/bindings_generated.rs"
             exit 1
           fi
 
