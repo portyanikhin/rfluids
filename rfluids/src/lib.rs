@@ -31,13 +31,13 @@
 //!
 //! ### Modules
 //!
-//! - [`fluid`](crate::fluid) -- thermophysical properties of substances (pure fluids and mixtures)
-//! - [`humid_air`](crate::humid_air) -- thermophysical properties of _**real**_ humid air
-//! - [`substance`](crate::substance) -- types representing `CoolProp` substances
-//! - [`io`](crate::io) -- input/output parameter types for fluid and humid air calculations
-//! - [`native`](crate::native) -- low-level and high-level `CoolProp` API bindings
-//! - [`config`](crate::config) -- global configuration management for `CoolProp`
-//! - [`prelude`](crate::prelude) -- convenient re-exports of commonly used types and traits
+//! - [`fluid`] -- thermophysical properties of substances (pure fluids and mixtures)
+//! - [`humid_air`] -- thermophysical properties of _**real**_ humid air
+//! - [`substance`] -- types representing `CoolProp` substances
+//! - [`io`] -- input/output parameter types for fluid and humid air calculations
+//! - [`native`] -- low-level and high-level `CoolProp` API bindings
+//! - [`config`] -- global configuration management for `CoolProp`
+//! - [`prelude`] -- convenient re-exports of commonly used types and traits
 //!
 //! ### Feature Flags
 //!

@@ -29,7 +29,7 @@ impl CoolProp {
     ///
     /// # Errors
     ///
-    /// Returns a [`CoolPropError`](crate::native::CoolPropError) for invalid inputs.
+    /// Returns a [`CoolPropError`] for invalid inputs.
     ///
     /// # Examples
     ///
@@ -130,7 +130,7 @@ impl CoolProp {
     ///
     /// # Errors
     ///
-    /// Returns a [`CoolPropError`](crate::native::CoolPropError) for invalid inputs.
+    /// Returns a [`CoolPropError`] for invalid inputs.
     ///
     /// # Examples
     ///
@@ -189,7 +189,7 @@ impl CoolProp {
     ///
     /// # Errors
     ///
-    /// Returns a [`CoolPropError`](crate::native::CoolPropError) for invalid inputs.
+    /// Returns a [`CoolPropError`] for invalid inputs.
     ///
     /// # Examples
     ///
@@ -248,7 +248,7 @@ impl CoolProp {
     ///
     /// # Errors
     ///
-    /// Returns a [`CoolPropError`](crate::native::CoolPropError) for invalid inputs.
+    /// Returns a [`CoolPropError`] for invalid inputs.
     ///
     /// # Examples
     ///
@@ -276,7 +276,7 @@ impl CoolProp {
     /// - [`Substance`](crate::substance::Substance)
     /// - [`Backend`](crate::fluid::backend::Backend)
     /// - [`SubstanceWithBackend`](crate::substance::SubstanceWithBackend)
-    /// - [`Phase`](crate::io::Phase)
+    /// - [`Phase`]
     pub fn phase_si(
         input1_key: impl AsRef<str>,
         input1_value: f64,

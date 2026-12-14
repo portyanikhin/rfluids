@@ -71,7 +71,7 @@ impl AbstractState {
     /// - [Pure and Pseudo-Pure Substances](https://coolprop.org/fluid_properties/PurePseudoPure.html)
     /// - [Incompressible Substances](https://coolprop.org/fluid_properties/Incompressibles.html)
     /// - [Predefined Mixtures](https://coolprop.org/coolprop/HighLevelAPI.html#predefined-mixtures)
-    /// - [`Substance`](crate::substance::Substance)
+    /// - [`Substance`]
     pub fn new(
         backend_name: impl AsRef<str>,
         composition_id: impl AsRef<str>,
