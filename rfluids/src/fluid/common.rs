@@ -1,24 +1,27 @@
-use std::{collections::HashMap, hash::Hash};
+use std::{
+    hash::Hash,
+    sync::{Mutex, PoisonError},
+};
 
 use super::{FluidOutputError, OutputResult};
 use crate::{
+    cache::OutputCache,
     io::{FluidParam, FluidTrivialParam},
     native::{AbstractState, CoolPropError},
 };
 
 pub(crate) fn cached_output<K>(
-    cache: &mut HashMap<K, OutputResult<f64>>,
-    backend: &mut AbstractState,
+    cache: &OutputCache<K, OutputResult<f64>>,
+    backend: &Mutex<AbstractState>,
     key: K,
     f: impl FnOnce(CoolPropError) -> FluidOutputError,
 ) -> OutputResult<f64>
 where
     K: Into<u8> + Eq + Hash + Copy,
 {
-    match cache.entry(key).or_insert_with(|| backend.keyed_output(key).map_err(f)).as_ref() {
-        Ok(&x) => Ok(x),
-        Err(e) => Err(e.clone()),
-    }
+    cache.get_or_compute(key, || {
+        backend.lock().unwrap_or_else(PoisonError::into_inner).keyed_output(key).map_err(f)
+    })
 }
 
 #[derive(Clone, Copy)]

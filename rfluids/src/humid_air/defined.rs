@@ -378,7 +378,7 @@ impl HumidAir {
     }
 
     fn output(&mut self, key: HumidAirParam) -> OutputResult<f64> {
-        cached_output(&mut self.outputs, key, self.update_request.unwrap())
+        cached_output(&self.outputs, key, self.update_request.unwrap())
             .and_then(|value| guard(key, value, f64::is_finite))
     }
 }

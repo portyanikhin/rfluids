@@ -1,7 +1,8 @@
-use std::{collections::HashMap, marker::PhantomData};
+use std::{marker::PhantomData, sync::Mutex};
 
 use super::{Fluid, FluidBuildError, FluidPhaseError, StateResult, backend::Backend};
 use crate::{
+    cache::OutputCache,
     io::{FluidInput, Phase},
     native::AbstractState,
     state_variant::Undefined,
@@ -70,13 +71,13 @@ impl Fluid<Undefined> {
         };
         let backend = AbstractState::try_from(&request)?;
         Ok(Self {
-            backend,
+            backend: Mutex::new(backend),
             backend_variant: request.backend,
             substance: request.substance,
             specified_phase: Phase::NotImposed,
             update_request: None,
-            outputs: HashMap::new(),
-            trivial_outputs: HashMap::new(),
+            outputs: OutputCache::new(),
+            trivial_outputs: OutputCache::new(),
             state: PhantomData,
         })
     }
@@ -202,7 +203,7 @@ impl Clone for Fluid<Undefined> {
         if self.specified_phase != Phase::NotImposed {
             fluid = fluid.specify_phase(self.specified_phase).unwrap();
         }
-        fluid.trivial_outputs.clone_from(&self.trivial_outputs);
+        fluid.trivial_outputs = self.trivial_outputs.clone();
         fluid
     }
 }

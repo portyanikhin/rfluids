@@ -25,12 +25,13 @@ mod invariant;
 mod request;
 mod undefined;
 
-use std::{collections::HashMap, fmt::Debug, marker::PhantomData};
+use std::{fmt::Debug, marker::PhantomData, sync::Mutex};
 
 use backend::Backend;
 use request::FluidUpdateRequest;
 
 use crate::{
+    cache::OutputCache,
     io::{FluidParam, FluidTrivialParam, Phase},
     native::{AbstractState, CoolPropError},
     state_variant::{Defined, StateVariant, Undefined},
@@ -57,13 +58,13 @@ pub type OutputResult<T> = Result<T, FluidOutputError>;
 /// - [Fluid Properties](https://coolprop.org/fluid_properties/index.html)
 #[derive(Debug)]
 pub struct Fluid<S: StateVariant = Defined> {
-    backend: AbstractState,
+    backend: Mutex<AbstractState>,
     backend_variant: Backend,
     substance: Substance,
     specified_phase: Phase,
     update_request: Option<FluidUpdateRequest>,
-    outputs: HashMap<FluidParam, OutputResult<f64>>,
-    trivial_outputs: HashMap<FluidTrivialParam, OutputResult<f64>>,
+    outputs: OutputCache<FluidParam, OutputResult<f64>>,
+    trivial_outputs: OutputCache<FluidTrivialParam, OutputResult<f64>>,
     state: PhantomData<S>,
 }
 
