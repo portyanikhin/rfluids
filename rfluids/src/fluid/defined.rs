@@ -15,7 +15,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn alpha0(&mut self) -> OutputResult<f64> {
+    pub fn alpha0(&self) -> OutputResult<f64> {
         self.output(FluidParam::Alpha0)
     }
 
@@ -24,7 +24,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn alphar(&mut self) -> OutputResult<f64> {
+    pub fn alphar(&self) -> OutputResult<f64> {
         self.output(FluidParam::AlphaR)
     }
 
@@ -33,7 +33,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn bvirial(&mut self) -> OutputResult<f64> {
+    pub fn bvirial(&self) -> OutputResult<f64> {
         self.output(FluidParam::BVirial)
     }
 
@@ -42,7 +42,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn compressibility(&mut self) -> OutputResult<f64> {
+    pub fn compressibility(&self) -> OutputResult<f64> {
         self.positive_output(FluidParam::Z)
     }
 
@@ -51,7 +51,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn conductivity(&mut self) -> OutputResult<f64> {
+    pub fn conductivity(&self) -> OutputResult<f64> {
         self.positive_output(FluidParam::Conductivity)
     }
 
@@ -60,7 +60,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn cvirial(&mut self) -> OutputResult<f64> {
+    pub fn cvirial(&self) -> OutputResult<f64> {
         self.output(FluidParam::CVirial)
     }
 
@@ -70,7 +70,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn dalpha0_ddelta_const_tau(&mut self) -> OutputResult<f64> {
+    pub fn dalpha0_ddelta_const_tau(&self) -> OutputResult<f64> {
         self.output(FluidParam::DAlpha0DDeltaConstTau)
     }
 
@@ -80,7 +80,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn d2alpha0_ddelta2_const_tau(&mut self) -> OutputResult<f64> {
+    pub fn d2alpha0_ddelta2_const_tau(&self) -> OutputResult<f64> {
         self.output(FluidParam::D2Alpha0DDelta2ConstTau)
     }
 
@@ -90,7 +90,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn d3alpha0_ddelta3_const_tau(&mut self) -> OutputResult<f64> {
+    pub fn d3alpha0_ddelta3_const_tau(&self) -> OutputResult<f64> {
         self.output(FluidParam::D3Alpha0DDelta3ConstTau)
     }
 
@@ -100,7 +100,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn dalpha0_dtau_const_delta(&mut self) -> OutputResult<f64> {
+    pub fn dalpha0_dtau_const_delta(&self) -> OutputResult<f64> {
         self.output(FluidParam::DAlpha0DTauConstDelta)
     }
 
@@ -110,7 +110,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn dalphar_ddelta_const_tau(&mut self) -> OutputResult<f64> {
+    pub fn dalphar_ddelta_const_tau(&self) -> OutputResult<f64> {
         self.output(FluidParam::DAlphaRDDeltaConstTau)
     }
 
@@ -120,7 +120,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn dalphar_dtau_const_delta(&mut self) -> OutputResult<f64> {
+    pub fn dalphar_dtau_const_delta(&self) -> OutputResult<f64> {
         self.output(FluidParam::DAlphaRDTauConstDelta)
     }
 
@@ -130,7 +130,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn dbvirial_dt(&mut self) -> OutputResult<f64> {
+    pub fn dbvirial_dt(&self) -> OutputResult<f64> {
         self.output(FluidParam::DBVirialDT)
     }
 
@@ -140,7 +140,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn dcvirial_dt(&mut self) -> OutputResult<f64> {
+    pub fn dcvirial_dt(&self) -> OutputResult<f64> {
         self.output(FluidParam::DCVirialDT)
     }
 
@@ -150,7 +150,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn delta(&mut self) -> OutputResult<f64> {
+    pub fn delta(&self) -> OutputResult<f64> {
         div(self.density(), self.critical_density())
     }
 
@@ -159,7 +159,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn density(&mut self) -> OutputResult<f64> {
+    pub fn density(&self) -> OutputResult<f64> {
         self.positive_output(FluidParam::DMass)
     }
 
@@ -168,7 +168,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn dynamic_viscosity(&mut self) -> OutputResult<f64> {
+    pub fn dynamic_viscosity(&self) -> OutputResult<f64> {
         self.positive_output(FluidParam::DynamicViscosity)
     }
 
@@ -177,7 +177,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn enthalpy(&mut self) -> OutputResult<f64> {
+    pub fn enthalpy(&self) -> OutputResult<f64> {
         self.output(FluidParam::HMass)
     }
 
@@ -186,7 +186,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn entropy(&mut self) -> OutputResult<f64> {
+    pub fn entropy(&self) -> OutputResult<f64> {
         self.output(FluidParam::SMass)
     }
 
@@ -195,7 +195,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn fundamental_derivative_of_gas_dynamics(&mut self) -> OutputResult<f64> {
+    pub fn fundamental_derivative_of_gas_dynamics(&self) -> OutputResult<f64> {
         self.output(FluidParam::FundamentalDerivativeOfGasDynamics)
     }
 
@@ -204,7 +204,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn gibbs_energy(&mut self) -> OutputResult<f64> {
+    pub fn gibbs_energy(&self) -> OutputResult<f64> {
         self.output(FluidParam::GMass)
     }
 
@@ -213,7 +213,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn helmholtz_energy(&mut self) -> OutputResult<f64> {
+    pub fn helmholtz_energy(&self) -> OutputResult<f64> {
         self.output(FluidParam::HelmholtzMass)
     }
 
@@ -222,7 +222,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn ideal_gas_enthalpy(&mut self) -> OutputResult<f64> {
+    pub fn ideal_gas_enthalpy(&self) -> OutputResult<f64> {
         self.output(FluidParam::HMassIdealGas)
     }
 
@@ -231,7 +231,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn ideal_gas_entropy(&mut self) -> OutputResult<f64> {
+    pub fn ideal_gas_entropy(&self) -> OutputResult<f64> {
         self.output(FluidParam::SMassIdealGas)
     }
 
@@ -240,7 +240,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn ideal_gas_internal_energy(&mut self) -> OutputResult<f64> {
+    pub fn ideal_gas_internal_energy(&self) -> OutputResult<f64> {
         self.output(FluidParam::UMassIdealGas)
     }
 
@@ -249,7 +249,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn ideal_gas_molar_enthalpy(&mut self) -> OutputResult<f64> {
+    pub fn ideal_gas_molar_enthalpy(&self) -> OutputResult<f64> {
         self.output(FluidParam::HMolarIdealGas)
     }
 
@@ -258,7 +258,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn ideal_gas_molar_entropy(&mut self) -> OutputResult<f64> {
+    pub fn ideal_gas_molar_entropy(&self) -> OutputResult<f64> {
         self.output(FluidParam::SMolarIdealGas)
     }
 
@@ -267,7 +267,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn ideal_gas_molar_internal_energy(&mut self) -> OutputResult<f64> {
+    pub fn ideal_gas_molar_internal_energy(&self) -> OutputResult<f64> {
         self.output(FluidParam::UMolarIdealGas)
     }
 
@@ -276,7 +276,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn ideal_gas_molar_specific_heat(&mut self) -> OutputResult<f64> {
+    pub fn ideal_gas_molar_specific_heat(&self) -> OutputResult<f64> {
         self.positive_output(FluidParam::Cp0Molar)
     }
 
@@ -285,7 +285,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn ideal_gas_specific_heat(&mut self) -> OutputResult<f64> {
+    pub fn ideal_gas_specific_heat(&self) -> OutputResult<f64> {
         self.positive_output(FluidParam::Cp0Mass)
     }
 
@@ -294,7 +294,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn internal_energy(&mut self) -> OutputResult<f64> {
+    pub fn internal_energy(&self) -> OutputResult<f64> {
         self.output(FluidParam::UMass)
     }
 
@@ -303,7 +303,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn isentropic_expansion_coefficient(&mut self) -> OutputResult<f64> {
+    pub fn isentropic_expansion_coefficient(&self) -> OutputResult<f64> {
         self.output(FluidParam::IsentropicExpansionCoefficient)
     }
 
@@ -312,7 +312,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn isobaric_expansion_coefficient(&mut self) -> OutputResult<f64> {
+    pub fn isobaric_expansion_coefficient(&self) -> OutputResult<f64> {
         self.output(FluidParam::IsobaricExpansionCoefficient)
     }
 
@@ -321,7 +321,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn isothermal_compressibility(&mut self) -> OutputResult<f64> {
+    pub fn isothermal_compressibility(&self) -> OutputResult<f64> {
         self.output(FluidParam::IsothermalCompressibility)
     }
 
@@ -332,7 +332,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn kinematic_viscosity(&mut self) -> OutputResult<f64> {
+    pub fn kinematic_viscosity(&self) -> OutputResult<f64> {
         div(self.dynamic_viscosity(), self.density())
     }
 
@@ -341,7 +341,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn molar_density(&mut self) -> OutputResult<f64> {
+    pub fn molar_density(&self) -> OutputResult<f64> {
         self.positive_output(FluidParam::DMolar)
     }
 
@@ -350,7 +350,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn molar_enthalpy(&mut self) -> OutputResult<f64> {
+    pub fn molar_enthalpy(&self) -> OutputResult<f64> {
         self.output(FluidParam::HMolar)
     }
 
@@ -359,7 +359,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn molar_entropy(&mut self) -> OutputResult<f64> {
+    pub fn molar_entropy(&self) -> OutputResult<f64> {
         self.output(FluidParam::SMolar)
     }
 
@@ -368,7 +368,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn molar_gibbs_energy(&mut self) -> OutputResult<f64> {
+    pub fn molar_gibbs_energy(&self) -> OutputResult<f64> {
         self.output(FluidParam::GMolar)
     }
 
@@ -377,7 +377,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn molar_helmholtz_energy(&mut self) -> OutputResult<f64> {
+    pub fn molar_helmholtz_energy(&self) -> OutputResult<f64> {
         self.output(FluidParam::HelmholtzMolar)
     }
 
@@ -386,7 +386,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn molar_internal_energy(&mut self) -> OutputResult<f64> {
+    pub fn molar_internal_energy(&self) -> OutputResult<f64> {
         self.output(FluidParam::UMolar)
     }
 
@@ -395,7 +395,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn molar_quality(&mut self) -> OutputResult<f64> {
+    pub fn molar_quality(&self) -> OutputResult<f64> {
         let key = FluidParam::Q;
         self.output(key).and_then(|value| guard(key.into(), value, |x| (0.0..=1.0).contains(&x)))
     }
@@ -405,7 +405,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn molar_specific_heat(&mut self) -> OutputResult<f64> {
+    pub fn molar_specific_heat(&self) -> OutputResult<f64> {
         self.positive_output(FluidParam::CpMolar)
     }
 
@@ -414,12 +414,13 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn molar_specific_heat_const_volume(&mut self) -> OutputResult<f64> {
+    pub fn molar_specific_heat_const_volume(&self) -> OutputResult<f64> {
         self.positive_output(FluidParam::CvMolar)
     }
 
     /// Phase state.
-    pub fn phase(&mut self) -> Phase {
+    #[must_use]
+    pub fn phase(&self) -> Phase {
         Phase::try_from(
             self.non_negative_output(FluidParam::Phase)
                 .unwrap_or(f64::from(u8::from(Phase::Unknown))),
@@ -432,7 +433,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn phase_id_param(&mut self) -> OutputResult<f64> {
+    pub fn phase_id_param(&self) -> OutputResult<f64> {
         self.output(FluidParam::PIP)
     }
 
@@ -441,7 +442,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn prandtl(&mut self) -> OutputResult<f64> {
+    pub fn prandtl(&self) -> OutputResult<f64> {
         self.positive_output(FluidParam::Prandtl)
     }
 
@@ -450,7 +451,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn pressure(&mut self) -> OutputResult<f64> {
+    pub fn pressure(&self) -> OutputResult<f64> {
         self.positive_output(FluidParam::P)
     }
 
@@ -459,7 +460,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn quality(&mut self) -> OutputResult<f64> {
+    pub fn quality(&self) -> OutputResult<f64> {
         let key = FluidParam::QMass;
         self.output(key).and_then(|value| guard(key.into(), value, |x| (0.0..=1.0).contains(&x)))
     }
@@ -469,7 +470,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn residual_molar_enthalpy(&mut self) -> OutputResult<f64> {
+    pub fn residual_molar_enthalpy(&self) -> OutputResult<f64> {
         self.output(FluidParam::HMolarResidual)
     }
 
@@ -478,7 +479,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn residual_molar_entropy(&mut self) -> OutputResult<f64> {
+    pub fn residual_molar_entropy(&self) -> OutputResult<f64> {
         self.output(FluidParam::SMolarResidual)
     }
 
@@ -487,7 +488,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn residual_molar_gibbs_energy(&mut self) -> OutputResult<f64> {
+    pub fn residual_molar_gibbs_energy(&self) -> OutputResult<f64> {
         self.output(FluidParam::GMolarResidual)
     }
 
@@ -496,7 +497,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn sound_speed(&mut self) -> OutputResult<f64> {
+    pub fn sound_speed(&self) -> OutputResult<f64> {
         self.positive_output(FluidParam::SoundSpeed)
     }
 
@@ -505,7 +506,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn specific_heat(&mut self) -> OutputResult<f64> {
+    pub fn specific_heat(&self) -> OutputResult<f64> {
         self.positive_output(FluidParam::CpMass)
     }
 
@@ -514,7 +515,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn specific_heat_const_volume(&mut self) -> OutputResult<f64> {
+    pub fn specific_heat_const_volume(&self) -> OutputResult<f64> {
         self.positive_output(FluidParam::CvMass)
     }
 
@@ -523,7 +524,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn specific_volume(&mut self) -> OutputResult<f64> {
+    pub fn specific_volume(&self) -> OutputResult<f64> {
         self.density().map(|value| 1.0 / value)
     }
 
@@ -532,7 +533,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn surface_tension(&mut self) -> OutputResult<f64> {
+    pub fn surface_tension(&self) -> OutputResult<f64> {
         self.positive_output(FluidParam::SurfaceTension)
     }
 
@@ -544,7 +545,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn tau(&mut self) -> OutputResult<f64> {
+    pub fn tau(&self) -> OutputResult<f64> {
         // Due to CoolProp bug
         div(self.critical_temperature(), self.temperature())
     }
@@ -554,7 +555,7 @@ impl Fluid {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
-    pub fn temperature(&mut self) -> OutputResult<f64> {
+    pub fn temperature(&self) -> OutputResult<f64> {
         self.positive_output(FluidParam::T)
     }
 
@@ -628,7 +629,7 @@ impl Fluid {
     /// use rfluids::{fluid::StateResult, prelude::*};
     ///
     /// // After creation, the `Fluid` instance has `Undefined` state variant
-    /// let mut water: Fluid<Undefined> = Fluid::from(Pure::Water);
+    /// let water: Fluid<Undefined> = Fluid::from(Pure::Water);
     ///
     /// // Calling `in_state` will move the initial value and
     /// // perform conversion between `Undefined` and `Defined` state variants
@@ -677,7 +678,7 @@ impl Fluid {
     /// use rfluids::{fluid::StateResult, prelude::*};
     ///
     /// // After creation, the `Fluid` instance has `Undefined` state variant
-    /// let mut water: Fluid<Undefined> = Fluid::from(Pure::Water);
+    /// let water: Fluid<Undefined> = Fluid::from(Pure::Water);
     ///
     /// // Calling `in_state` will move the initial value and
     /// // perform conversion between `Undefined` and `Defined` state variants
@@ -717,15 +718,15 @@ impl Fluid {
         Ok(fluid)
     }
 
-    fn positive_output(&mut self, key: FluidParam) -> OutputResult<f64> {
+    fn positive_output(&self, key: FluidParam) -> OutputResult<f64> {
         self.output(key).and_then(|value| guard(key.into(), value, |x| x > 0.0))
     }
 
-    fn non_negative_output(&mut self, key: FluidParam) -> OutputResult<f64> {
+    fn non_negative_output(&self, key: FluidParam) -> OutputResult<f64> {
         self.output(key).and_then(|value| guard(key.into(), value, |x| x >= 0.0))
     }
 
-    fn output(&mut self, key: FluidParam) -> OutputResult<f64> {
+    fn output(&self, key: FluidParam) -> OutputResult<f64> {
         cached_output(&self.outputs, &self.backend, key, |e| {
             FluidOutputError::CalculationFailed(key, e)
         })
@@ -909,7 +910,7 @@ mod tests {
     fn molar_quality_water(ctx: Context) {
         // Given
         let Context { water, .. } = ctx;
-        let mut sut = ctx.sut(water);
+        let sut = ctx.sut(water);
 
         // When
         let res = sut.molar_quality();
@@ -922,7 +923,7 @@ mod tests {
     fn molar_quality_pg(ctx: Context) {
         // Given
         let Context { pg, .. } = ctx;
-        let mut sut = ctx.sut(pg);
+        let sut = ctx.sut(pg);
 
         // When
         let res = sut.molar_quality();
@@ -935,7 +936,7 @@ mod tests {
     fn molar_quality_saturated_water_vapor(ctx: Context) {
         // Given
         let Context { pressure, water, .. } = ctx;
-        let mut sut = ctx.sut(water).in_state(pressure, FluidInput::quality(1.0)).unwrap();
+        let sut = ctx.sut(water).in_state(pressure, FluidInput::quality(1.0)).unwrap();
 
         // When
         let res = sut.molar_quality();
@@ -949,7 +950,7 @@ mod tests {
     fn molar_quality_two_phase_r407c(ctx: Context) {
         // Given
         let Context { pressure, .. } = ctx;
-        let mut sut = Fluid::try_from(PredefinedMix::R407C)
+        let sut = Fluid::try_from(PredefinedMix::R407C)
             .unwrap()
             .in_state(pressure, FluidInput::quality(0.5))
             .unwrap();
@@ -966,7 +967,7 @@ mod tests {
     fn phase_water(ctx: Context) {
         // Given
         let Context { water, .. } = ctx;
-        let mut sut = ctx.sut(water);
+        let sut = ctx.sut(water);
 
         // When
         let res = sut.phase();
@@ -979,7 +980,7 @@ mod tests {
     fn phase_water_vapor(ctx: Context) {
         // Given
         let Context { pressure, water, .. } = ctx;
-        let mut sut = ctx.sut(water).in_state(pressure, FluidInput::temperature(423.15)).unwrap();
+        let sut = ctx.sut(water).in_state(pressure, FluidInput::temperature(423.15)).unwrap();
 
         // When
         let res = sut.phase();
@@ -992,7 +993,7 @@ mod tests {
     fn phase_pg(ctx: Context) {
         // Given
         let Context { pg, .. } = ctx;
-        let mut sut = ctx.sut(pg);
+        let sut = ctx.sut(pg);
 
         // When
         let res = sut.phase();
@@ -1005,7 +1006,7 @@ mod tests {
     fn quality_water(ctx: Context) {
         // Given
         let Context { water, .. } = ctx;
-        let mut sut = ctx.sut(water);
+        let sut = ctx.sut(water);
 
         // When
         let res = sut.quality();
@@ -1018,7 +1019,7 @@ mod tests {
     fn quality_pg(ctx: Context) {
         // Given
         let Context { pg, .. } = ctx;
-        let mut sut = ctx.sut(pg);
+        let sut = ctx.sut(pg);
 
         // When
         let res = sut.quality();
@@ -1031,7 +1032,7 @@ mod tests {
     fn quality_saturated_water_vapor(ctx: Context) {
         // Given
         let Context { pressure, water, .. } = ctx;
-        let mut sut = ctx.sut(water).in_state(pressure, FluidInput::quality(1.0)).unwrap();
+        let sut = ctx.sut(water).in_state(pressure, FluidInput::quality(1.0)).unwrap();
 
         // When
         let res = sut.quality();
@@ -1045,7 +1046,7 @@ mod tests {
     fn surface_tension_water(ctx: Context) {
         // Given
         let Context { water, .. } = ctx;
-        let mut sut = ctx.sut(water);
+        let sut = ctx.sut(water);
 
         // When
         let res = sut.surface_tension();
@@ -1058,7 +1059,7 @@ mod tests {
     fn surface_tension_pg(ctx: Context) {
         // Given
         let Context { pg, .. } = ctx;
-        let mut sut = ctx.sut(pg);
+        let sut = ctx.sut(pg);
 
         // When
         let res = sut.surface_tension();
@@ -1071,7 +1072,7 @@ mod tests {
     fn surface_tension_saturated_water_vapor(ctx: Context) {
         // Given
         let Context { pressure, water, .. } = ctx;
-        let mut sut = ctx.sut(water).in_state(pressure, FluidInput::quality(1.0)).unwrap();
+        let sut = ctx.sut(water).in_state(pressure, FluidInput::quality(1.0)).unwrap();
 
         // When
         let res = sut.surface_tension();
@@ -1101,7 +1102,7 @@ mod tests {
         let mut sut = ctx.sut(water);
 
         // When
-        let mut res =
+        let res =
             sut.specify_phase(Phase::Liquid).unwrap().in_state(pressure, temperature).unwrap();
 
         // Then

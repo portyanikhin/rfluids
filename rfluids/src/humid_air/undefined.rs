@@ -29,7 +29,7 @@ impl HumidAir<Undefined> {
     /// use rfluids::{humid_air::StateResult, prelude::*};
     ///
     /// // After creation, the `HumidAir` instance has `Undefined` state variant
-    /// let mut humid_air: HumidAir<Undefined> = HumidAir::new();
+    /// let humid_air: HumidAir<Undefined> = HumidAir::new();
     ///
     /// // Calling `in_state` will move the initial value and
     /// // perform conversion between `Undefined` and `Defined` state variants

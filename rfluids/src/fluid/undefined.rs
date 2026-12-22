@@ -151,7 +151,7 @@ impl Fluid<Undefined> {
     /// use rfluids::{fluid::StateResult, prelude::*};
     ///
     /// // After creation, the `Fluid` instance has `Undefined` state variant
-    /// let mut water: Fluid<Undefined> = Fluid::from(Pure::Water);
+    /// let water: Fluid<Undefined> = Fluid::from(Pure::Water);
     ///
     /// // Calling `in_state` will move the initial value and
     /// // perform conversion between `Undefined` and `Defined` state variants
@@ -368,7 +368,7 @@ mod tests {
         let sut = ctx.sut(water);
 
         // When
-        let mut res =
+        let res =
             sut.specify_phase(Phase::Liquid).unwrap().in_state(pressure, temperature).unwrap();
 
         // Then

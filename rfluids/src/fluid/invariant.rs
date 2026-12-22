@@ -41,7 +41,7 @@ impl<S: StateVariant> Fluid<S> {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
-    pub fn acentric_factor(&mut self) -> OutputResult<f64> {
+    pub fn acentric_factor(&self) -> OutputResult<f64> {
         self.trivial_output(FluidTrivialParam::AcentricFactor)
     }
 
@@ -50,7 +50,7 @@ impl<S: StateVariant> Fluid<S> {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
-    pub fn critical_density(&mut self) -> OutputResult<f64> {
+    pub fn critical_density(&self) -> OutputResult<f64> {
         let key = FluidTrivialParam::DMassCritical;
         // Due to CoolProp freeze
         if let Substance::PredefinedMix(_) = self.substance {
@@ -64,7 +64,7 @@ impl<S: StateVariant> Fluid<S> {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
-    pub fn critical_molar_density(&mut self) -> OutputResult<f64> {
+    pub fn critical_molar_density(&self) -> OutputResult<f64> {
         let key = FluidTrivialParam::DMolarCritical;
         // Due to CoolProp freeze
         if let Substance::PredefinedMix(_) = self.substance {
@@ -78,7 +78,7 @@ impl<S: StateVariant> Fluid<S> {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
-    pub fn critical_pressure(&mut self) -> OutputResult<f64> {
+    pub fn critical_pressure(&self) -> OutputResult<f64> {
         let key = FluidTrivialParam::PCritical;
         // Due to CoolProp freeze
         if let Substance::PredefinedMix(_) = self.substance {
@@ -92,7 +92,7 @@ impl<S: StateVariant> Fluid<S> {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
-    pub fn critical_temperature(&mut self) -> OutputResult<f64> {
+    pub fn critical_temperature(&self) -> OutputResult<f64> {
         let key = FluidTrivialParam::TCritical;
         // Due to CoolProp freeze
         if let Substance::PredefinedMix(_) = self.substance {
@@ -106,7 +106,7 @@ impl<S: StateVariant> Fluid<S> {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
-    pub fn flammability_hazard(&mut self) -> OutputResult<f64> {
+    pub fn flammability_hazard(&self) -> OutputResult<f64> {
         self.non_negative_trivial_output(FluidTrivialParam::FH)
     }
 
@@ -115,7 +115,7 @@ impl<S: StateVariant> Fluid<S> {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
-    pub fn freezing_temperature(&mut self) -> OutputResult<f64> {
+    pub fn freezing_temperature(&self) -> OutputResult<f64> {
         self.positive_trivial_output(FluidTrivialParam::TFreeze)
     }
 
@@ -124,7 +124,7 @@ impl<S: StateVariant> Fluid<S> {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
-    pub fn gwp20(&mut self) -> OutputResult<f64> {
+    pub fn gwp20(&self) -> OutputResult<f64> {
         self.non_negative_trivial_output(FluidTrivialParam::GWP20)
     }
 
@@ -133,7 +133,7 @@ impl<S: StateVariant> Fluid<S> {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
-    pub fn gwp100(&mut self) -> OutputResult<f64> {
+    pub fn gwp100(&self) -> OutputResult<f64> {
         self.non_negative_trivial_output(FluidTrivialParam::GWP100)
     }
 
@@ -142,7 +142,7 @@ impl<S: StateVariant> Fluid<S> {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
-    pub fn gwp500(&mut self) -> OutputResult<f64> {
+    pub fn gwp500(&self) -> OutputResult<f64> {
         self.non_negative_trivial_output(FluidTrivialParam::GWP500)
     }
 
@@ -151,7 +151,7 @@ impl<S: StateVariant> Fluid<S> {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
-    pub fn health_hazard(&mut self) -> OutputResult<f64> {
+    pub fn health_hazard(&self) -> OutputResult<f64> {
         self.non_negative_trivial_output(FluidTrivialParam::HH)
     }
 
@@ -160,12 +160,13 @@ impl<S: StateVariant> Fluid<S> {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
-    pub fn max_pressure(&mut self) -> OutputResult<f64> {
+    pub fn max_pressure(&self) -> OutputResult<f64> {
         self.positive_trivial_output(FluidTrivialParam::PMax)
     }
 
     /// Maximum temperature **\[K\]**.
-    pub fn max_temperature(&mut self) -> f64 {
+    #[must_use]
+    pub fn max_temperature(&self) -> f64 {
         self.positive_trivial_output(FluidTrivialParam::TMax).unwrap()
     }
 
@@ -174,12 +175,13 @@ impl<S: StateVariant> Fluid<S> {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
-    pub fn min_pressure(&mut self) -> OutputResult<f64> {
+    pub fn min_pressure(&self) -> OutputResult<f64> {
         self.positive_trivial_output(FluidTrivialParam::PMin)
     }
 
     /// Minimum temperature **\[K\]**.
-    pub fn min_temperature(&mut self) -> f64 {
+    #[must_use]
+    pub fn min_temperature(&self) -> f64 {
         self.positive_trivial_output(FluidTrivialParam::TMin).unwrap()
     }
 
@@ -188,7 +190,7 @@ impl<S: StateVariant> Fluid<S> {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
-    pub fn molar_mass(&mut self) -> OutputResult<f64> {
+    pub fn molar_mass(&self) -> OutputResult<f64> {
         self.positive_trivial_output(FluidTrivialParam::MolarMass)
     }
 
@@ -197,7 +199,7 @@ impl<S: StateVariant> Fluid<S> {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
-    pub fn odp(&mut self) -> OutputResult<f64> {
+    pub fn odp(&self) -> OutputResult<f64> {
         self.non_negative_trivial_output(FluidTrivialParam::ODP)
     }
 
@@ -206,7 +208,7 @@ impl<S: StateVariant> Fluid<S> {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
-    pub fn physical_hazard(&mut self) -> OutputResult<f64> {
+    pub fn physical_hazard(&self) -> OutputResult<f64> {
         self.non_negative_trivial_output(FluidTrivialParam::PH)
     }
 
@@ -215,7 +217,7 @@ impl<S: StateVariant> Fluid<S> {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
-    pub fn reducing_density(&mut self) -> OutputResult<f64> {
+    pub fn reducing_density(&self) -> OutputResult<f64> {
         mul(self.reducing_molar_density(), self.molar_mass())
     }
 
@@ -224,7 +226,7 @@ impl<S: StateVariant> Fluid<S> {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
-    pub fn reducing_molar_density(&mut self) -> OutputResult<f64> {
+    pub fn reducing_molar_density(&self) -> OutputResult<f64> {
         self.positive_trivial_output(FluidTrivialParam::DMolarReducing)
     }
 
@@ -233,7 +235,7 @@ impl<S: StateVariant> Fluid<S> {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
-    pub fn reducing_pressure(&mut self) -> OutputResult<f64> {
+    pub fn reducing_pressure(&self) -> OutputResult<f64> {
         self.positive_trivial_output(FluidTrivialParam::PReducing)
     }
 
@@ -242,7 +244,7 @@ impl<S: StateVariant> Fluid<S> {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
-    pub fn reducing_temperature(&mut self) -> OutputResult<f64> {
+    pub fn reducing_temperature(&self) -> OutputResult<f64> {
         self.positive_trivial_output(FluidTrivialParam::TReducing)
     }
 
@@ -251,7 +253,7 @@ impl<S: StateVariant> Fluid<S> {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
-    pub fn triple_pressure(&mut self) -> OutputResult<f64> {
+    pub fn triple_pressure(&self) -> OutputResult<f64> {
         self.positive_trivial_output(FluidTrivialParam::PTriple)
     }
 
@@ -260,7 +262,7 @@ impl<S: StateVariant> Fluid<S> {
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
-    pub fn triple_temperature(&mut self) -> OutputResult<f64> {
+    pub fn triple_temperature(&self) -> OutputResult<f64> {
         self.positive_trivial_output(FluidTrivialParam::TTriple)
     }
 
@@ -298,15 +300,15 @@ impl<S: StateVariant> Fluid<S> {
         self.backend.get_mut().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn positive_trivial_output(&mut self, key: FluidTrivialParam) -> OutputResult<f64> {
+    fn positive_trivial_output(&self, key: FluidTrivialParam) -> OutputResult<f64> {
         self.trivial_output(key).and_then(|value| guard(key.into(), value, |x| x > 0.0))
     }
 
-    fn non_negative_trivial_output(&mut self, key: FluidTrivialParam) -> OutputResult<f64> {
+    fn non_negative_trivial_output(&self, key: FluidTrivialParam) -> OutputResult<f64> {
         self.trivial_output(key).and_then(|value| guard(key.into(), value, |x| x >= 0.0))
     }
 
-    fn trivial_output(&mut self, key: FluidTrivialParam) -> OutputResult<f64> {
+    fn trivial_output(&self, key: FluidTrivialParam) -> OutputResult<f64> {
         cached_output(&self.trivial_outputs, &self.backend, key, |_| {
             FluidOutputError::UnavailableTrivialOutput(key)
         })
