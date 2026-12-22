@@ -53,6 +53,14 @@ pub type OutputResult<T> = Result<T, FluidOutputError>;
 /// (e.g., with [`Undefined`] state variant it has only trivial properties available,
 /// but with [`Defined`] state variant it supports a full set of property calculations).
 ///
+/// # Thread Safety
+///
+/// [`Fluid`] implements [`Send`] and [`Sync`], so shared references (`&Fluid`) can be accessed
+/// concurrently across threads. Cached property reads proceed in parallel, while uncached
+/// calculations on a single instance are serialized through its underlying [`AbstractState`].
+/// For compute-heavy parallel workloads, prefer creating a separate [`Fluid`] instance per
+/// thread.
+///
 /// # See Also
 ///
 /// - [Fluid Properties](https://coolprop.org/fluid_properties/index.html)

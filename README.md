@@ -117,7 +117,7 @@ Specific heat **\[J/kg/K\]** of saturated water vapor at _1 atm_:
 use approx::assert_relative_eq;
 use rfluids::prelude::*;
 
-let mut water_vapor = Fluid::from(Pure::Water)
+let water_vapor = Fluid::from(Pure::Water)
     .in_state(FluidInput::pressure(101_325.0), FluidInput::quality(1.0))?;
 assert_relative_eq!(water_vapor.specific_heat()?, 2_079.937_085_633_241, max_relative = 1e-6);
 ```
@@ -129,7 +129,7 @@ with _60 %_ mass fraction at _100 kPa_ and _-20 °C_:
 use approx::assert_relative_eq;
 use rfluids::prelude::*;
 
-let mut propylene_glycol = Fluid::from(BinaryMixKind::MPG.with_fraction(0.6)?)
+let propylene_glycol = Fluid::from(BinaryMixKind::MPG.with_fraction(0.6)?)
     .in_state(FluidInput::pressure(100e3), FluidInput::temperature(253.15))?;
 assert_relative_eq!(
     propylene_glycol.dynamic_viscosity()?,
@@ -145,7 +145,7 @@ Density **\[kg/m³\]** of ethanol aqueous solution
 use approx::assert_relative_eq;
 use rfluids::prelude::*;
 
-let mut mix =
+let mix =
     Fluid::try_from(CustomMix::mass_based([(Pure::Water, 0.6), (Pure::Ethanol, 0.4)])?)?
         .in_state(FluidInput::pressure(200e3), FluidInput::temperature(277.15))?;
 assert_relative_eq!(mix.density()?, 943.048_340_435_632_6, max_relative = 1e-6);
@@ -158,7 +158,7 @@ _30 °C_ and _50 %_ relative humidity:
 use approx::assert_relative_eq;
 use rfluids::prelude::*;
 
-let mut humid_air = HumidAir::new().in_state(
+let humid_air = HumidAir::new().in_state(
     HumidAirInput::altitude(300.0)?,
     HumidAirInput::temperature(303.15),
     HumidAirInput::rel_humidity(0.5),
@@ -178,7 +178,7 @@ Equality is checked by the thermodynamic state:
 ```rust
 use rfluids::prelude::*;
 
-let mut humid_air = HumidAir::new().in_state(
+let humid_air = HumidAir::new().in_state(
     HumidAirInput::altitude(0.0)?,
     HumidAirInput::temperature(293.15),
     HumidAirInput::rel_humidity(0.5),
@@ -206,9 +206,9 @@ instead of the default one using
 ```rust
 use rfluids::prelude::*;
 
-let mut water = Fluid::from(Pure::Water)
+let water = Fluid::from(Pure::Water)
     .in_state(FluidInput::pressure(101_325.0), FluidInput::temperature(293.15))?;
-let mut if97_water = Fluid::builder()
+let if97_water = Fluid::builder()
     .substance(Pure::Water)
     .with_backend(BaseBackend::If97)
     .build()?

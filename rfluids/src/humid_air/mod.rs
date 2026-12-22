@@ -38,6 +38,12 @@ pub type OutputResult<T> = Result<T, HumidAirOutputError>;
 ///
 /// Properties are calculated in accordance with **ASHRAE RP-1485**.
 ///
+/// # Thread Safety
+///
+/// [`HumidAir`] implements [`Send`] and [`Sync`], so shared references (`&HumidAir`) can be
+/// accessed concurrently across threads. Both cached reads and uncached property calculations
+/// proceed in parallel without holding cache locks across `CoolProp` calls.
+///
 /// # See Also
 ///
 /// - [Humid Air Properties](https://coolprop.org/fluid_properties/HumidAir.html)
