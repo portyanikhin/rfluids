@@ -764,12 +764,15 @@ impl PartialEq for Fluid {
 
 #[cfg(test)]
 mod tests {
+    use std::{sync::Barrier, thread};
+
     use rstest::*;
 
     use super::*;
     use crate::{
         Undefined,
         fluid::FluidStateError,
+        io::FluidTrivialParam,
         native::CoolPropError,
         substance::*,
         test::{SutFactory, assert_relative_eq, test_output},
@@ -1293,5 +1296,103 @@ mod tests {
         assert_eq!(clone, sut);
         assert_eq!(clone.outputs, sut.outputs);
         assert_eq!(clone.trivial_outputs, sut.trivial_outputs);
+    }
+
+    #[rstest]
+    fn shared_reads_populate_cache_and_update_resets_outputs(ctx: Context) {
+        // Given
+        let Context { pressure, water, .. } = ctx;
+        let mut sut = ctx.sut(water);
+        assert_eq!(sut.outputs.len(), 2);
+        assert!(sut.trivial_outputs.is_empty());
+
+        // When
+        let shared: &Fluid = &sut;
+        let initial_enthalpy = shared.enthalpy().unwrap();
+        let _ = shared.delta().unwrap();
+        let _ = shared.tau().unwrap();
+        let _ = shared.kinematic_viscosity().unwrap();
+        let _ = shared.specific_volume().unwrap();
+        let _ = shared.reducing_density().unwrap();
+
+        // Then
+        assert!(sut.outputs.contains_key(&FluidParam::HMass));
+        assert!(sut.outputs.contains_key(&FluidParam::DMass));
+        assert!(sut.outputs.contains_key(&FluidParam::DynamicViscosity));
+        assert!(sut.trivial_outputs.contains_key(&FluidTrivialParam::TCritical));
+        assert!(sut.trivial_outputs.contains_key(&FluidTrivialParam::DMassCritical));
+        assert!(sut.trivial_outputs.contains_key(&FluidTrivialParam::DMolarReducing));
+        assert!(sut.trivial_outputs.contains_key(&FluidTrivialParam::MolarMass));
+
+        // When
+        sut.update(pressure, FluidInput::temperature(313.15)).unwrap();
+
+        // Then
+        assert_eq!(sut.outputs.len(), 2);
+        assert!(!sut.outputs.contains_key(&FluidParam::HMass));
+        assert!(sut.trivial_outputs.contains_key(&FluidTrivialParam::TCritical));
+        assert!(sut.trivial_outputs.contains_key(&FluidTrivialParam::MolarMass));
+        assert!((sut.enthalpy().unwrap() - initial_enthalpy).abs() > 1e3);
+    }
+
+    #[rstest]
+    fn concurrent_shared_reads(ctx: Context) {
+        // Given
+        const THREADS: usize = 8;
+        let Context { water, .. } = ctx;
+        let reference = ctx.sut(water);
+        let expected = [
+            reference.enthalpy().unwrap(),
+            reference.density().unwrap(),
+            reference.specific_heat().unwrap(),
+            reference.critical_temperature().unwrap(),
+            reference.delta().unwrap(),
+            reference.tau().unwrap(),
+            reference.kinematic_viscosity().unwrap(),
+            reference.specific_volume().unwrap(),
+            reference.reducing_density().unwrap(),
+        ];
+        let sut = ctx.sut(water);
+        let barrier = Barrier::new(THREADS);
+
+        // When
+        let results: Vec<[f64; 9]> = thread::scope(|scope| {
+            let handles = (0..THREADS)
+                .map(|thread_id| {
+                    let sut = &sut;
+                    let barrier = &barrier;
+                    scope.spawn(move || {
+                        barrier.wait();
+                        let getters: [fn(&Fluid) -> OutputResult<f64>; 9] = [
+                            Fluid::enthalpy,
+                            Fluid::density,
+                            Fluid::specific_heat,
+                            Fluid::critical_temperature,
+                            Fluid::delta,
+                            Fluid::tau,
+                            Fluid::kinematic_viscosity,
+                            Fluid::specific_volume,
+                            Fluid::reducing_density,
+                        ];
+                        let mut values = [0.0; 9];
+                        for pass in 0..2 {
+                            for offset in 0..getters.len() {
+                                let idx = (thread_id + pass + offset) % getters.len();
+                                values[idx] = getters[idx](sut).unwrap();
+                            }
+                        }
+                        values
+                    })
+                })
+                .collect::<Vec<_>>();
+            handles.into_iter().map(|h| h.join().expect("reader thread should not panic")).collect()
+        });
+
+        // Then
+        for actual in results {
+            for (actual, expected) in actual.into_iter().zip(expected) {
+                assert_relative_eq!(actual, expected);
+            }
+        }
     }
 }
