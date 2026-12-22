@@ -232,6 +232,7 @@
     clippy::large_stack_arrays
 )]
 
+mod cache;
 pub mod config;
 mod error;
 pub mod fluid;

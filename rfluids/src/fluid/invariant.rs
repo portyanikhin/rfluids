@@ -1,3 +1,5 @@
+use std::sync::PoisonError;
+
 use super::{
     Fluid, FluidOutputError, FluidPhaseError, OutputResult, StateResult,
     backend::Backend,
@@ -6,6 +8,7 @@ use super::{
 };
 use crate::{
     io::{FluidInput, FluidTrivialParam, Phase},
+    native::AbstractState,
     ops::mul,
     state_variant::StateVariant,
     substance::Substance,
@@ -266,13 +269,13 @@ impl<S: StateVariant> Fluid<S> {
             self.inner_unspecify_phase();
             return Ok(());
         }
-        self.backend.specify_phase(phase)?;
+        self.backend_mut().specify_phase(phase)?;
         self.specified_phase = phase;
         Ok(())
     }
 
     pub(crate) fn inner_unspecify_phase(&mut self) {
-        self.backend.unspecify_phase();
+        self.backend_mut().unspecify_phase();
         self.specified_phase = Phase::NotImposed;
     }
 
@@ -282,12 +285,17 @@ impl<S: StateVariant> Fluid<S> {
         input2: FluidInput,
     ) -> StateResult<()> {
         let request: FluidUpdateRequest = (input1, input2).try_into()?;
-        self.backend.update(request.input_pair, request.value1, request.value2)?;
-        self.outputs.clear();
-        self.outputs.insert(input1.key, Ok(input1.value));
-        self.outputs.insert(input2.key, Ok(input2.value));
+        self.backend_mut().update(request.input_pair, request.value1, request.value2)?;
+        let outputs = self.outputs.get_mut();
+        outputs.clear();
+        outputs.insert(input1.key, Ok(input1.value));
+        outputs.insert(input2.key, Ok(input2.value));
         self.update_request = Some(request);
         Ok(())
+    }
+
+    fn backend_mut(&mut self) -> &mut AbstractState {
+        self.backend.get_mut().unwrap_or_else(PoisonError::into_inner)
     }
 
     fn positive_trivial_output(&mut self, key: FluidTrivialParam) -> OutputResult<f64> {
@@ -299,7 +307,7 @@ impl<S: StateVariant> Fluid<S> {
     }
 
     fn trivial_output(&mut self, key: FluidTrivialParam) -> OutputResult<f64> {
-        cached_output(&mut self.trivial_outputs, &mut self.backend, key, |_| {
+        cached_output(&self.trivial_outputs, &self.backend, key, |_| {
             FluidOutputError::UnavailableTrivialOutput(key)
         })
         .and_then(|value| guard(key.into(), value, f64::is_finite))

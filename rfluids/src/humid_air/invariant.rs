@@ -9,10 +9,11 @@ impl<S: StateVariant> HumidAir<S> {
         input3: HumidAirInput,
     ) -> StateResult<()> {
         let request: HumidAirUpdateRequest = (input1, input2, input3).try_into()?;
-        self.outputs.clear();
-        self.outputs.insert(input1.key, Ok(input1.value));
-        self.outputs.insert(input2.key, Ok(input2.value));
-        self.outputs.insert(input3.key, Ok(input3.value));
+        let outputs = self.outputs.get_mut();
+        outputs.clear();
+        outputs.insert(input1.key, Ok(input1.value));
+        outputs.insert(input2.key, Ok(input2.value));
+        outputs.insert(input3.key, Ok(input3.value));
         self.update_request = Some(request);
         Ok(())
     }

@@ -1,32 +1,23 @@
-use std::collections::HashMap;
-
 use super::{HumidAirOutputError, OutputResult, request::HumidAirUpdateRequest};
-use crate::{io::HumidAirParam, native::CoolProp};
+use crate::{cache::OutputCache, io::HumidAirParam, native::CoolProp};
 
 pub(crate) fn cached_output(
-    cache: &mut HashMap<HumidAirParam, OutputResult<f64>>,
+    cache: &OutputCache<HumidAirParam, OutputResult<f64>>,
     key: HumidAirParam,
     request: HumidAirUpdateRequest,
 ) -> OutputResult<f64> {
-    match cache
-        .entry(key)
-        .or_insert_with(|| {
-            CoolProp::ha_props_si(
-                key,
-                request.0.key,
-                request.0.value,
-                request.1.key,
-                request.1.value,
-                request.2.key,
-                request.2.value,
-            )
-            .map_err(|e| HumidAirOutputError::CalculationFailed(key, e))
-        })
-        .as_ref()
-    {
-        Ok(&x) => Ok(x),
-        Err(e) => Err(e.clone()),
-    }
+    cache.get_or_compute(key, || {
+        CoolProp::ha_props_si(
+            key,
+            request.0.key,
+            request.0.value,
+            request.1.key,
+            request.1.value,
+            request.2.key,
+            request.2.value,
+        )
+        .map_err(|e| HumidAirOutputError::CalculationFailed(key, e))
+    })
 }
 
 pub(crate) fn guard(key: HumidAirParam, value: f64, ok: fn(f64) -> bool) -> OutputResult<f64> {

@@ -713,7 +713,7 @@ impl Fluid {
             fluid = fluid.specify_phase(self.specified_phase).unwrap();
         }
         let mut fluid = fluid.in_state(input1, input2)?;
-        fluid.trivial_outputs.clone_from(&self.trivial_outputs);
+        fluid.trivial_outputs = self.trivial_outputs.clone();
         Ok(fluid)
     }
 
@@ -726,7 +726,7 @@ impl Fluid {
     }
 
     fn output(&mut self, key: FluidParam) -> OutputResult<f64> {
-        cached_output(&mut self.outputs, &mut self.backend, key, |e| {
+        cached_output(&self.outputs, &self.backend, key, |e| {
             FluidOutputError::CalculationFailed(key, e)
         })
         .and_then(|value| guard(key.into(), value, f64::is_finite))
@@ -746,8 +746,8 @@ impl Clone for Fluid {
         if self.specified_phase != Phase::NotImposed {
             fluid.specify_phase(self.specified_phase).unwrap();
         }
-        fluid.outputs.clone_from(&self.outputs);
-        fluid.trivial_outputs.clone_from(&self.trivial_outputs);
+        fluid.outputs = self.outputs.clone();
+        fluid.trivial_outputs = self.trivial_outputs.clone();
         fluid
     }
 }

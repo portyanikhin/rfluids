@@ -11,11 +11,12 @@ mod invariant;
 mod request;
 mod undefined;
 
-use std::{collections::HashMap, marker::PhantomData};
+use std::marker::PhantomData;
 
 use request::HumidAirUpdateRequest;
 
 use crate::{
+    cache::OutputCache,
     io::HumidAirParam,
     native::CoolPropError,
     state_variant::{Defined, StateVariant},
@@ -43,7 +44,7 @@ pub type OutputResult<T> = Result<T, HumidAirOutputError>;
 #[derive(Debug)]
 pub struct HumidAir<S: StateVariant = Defined> {
     update_request: Option<HumidAirUpdateRequest>,
-    outputs: HashMap<HumidAirParam, OutputResult<f64>>,
+    outputs: OutputCache<HumidAirParam, OutputResult<f64>>,
     state: PhantomData<S>,
 }
 
