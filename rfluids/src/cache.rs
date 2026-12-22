@@ -82,16 +82,11 @@ mod tests {
         // Given
         let sut = OutputCache::new();
         let calls = AtomicUsize::new(0);
+        let compute = || 42 + calls.fetch_add(1, Ordering::Relaxed);
 
         // When
-        let first = sut.get_or_compute("key", || {
-            calls.fetch_add(1, Ordering::Relaxed);
-            42
-        });
-        let second = sut.get_or_compute("key", || {
-            calls.fetch_add(1, Ordering::Relaxed);
-            99
-        });
+        let first = sut.get_or_compute("key", compute);
+        let second = sut.get_or_compute("key", compute);
 
         // Then
         assert_eq!(first, 42);
@@ -135,8 +130,9 @@ mod tests {
         });
 
         // When
-        let existing = sut.get_or_compute("existing", || 99);
-        let inserted = sut.get_or_compute("new", || 20);
+        let compute = || 20;
+        let existing = sut.get_or_compute("existing", compute);
+        let inserted = sut.get_or_compute("new", compute);
         let len_via_mut = sut.get_mut().len();
 
         // Then
