@@ -15,7 +15,7 @@ impl HumidAir {
     ///
     /// Returns a [`HumidAirOutputError`](crate::humid_air::HumidAirOutputError)
     /// if the property is not available or calculation fails.
-    pub fn abs_humidity(&mut self) -> OutputResult<f64> {
+    pub fn abs_humidity(&self) -> OutputResult<f64> {
         self.non_negative_output(HumidAirParam::W)
     }
 
@@ -27,7 +27,7 @@ impl HumidAir {
     ///
     /// Returns a [`HumidAirOutputError`](crate::humid_air::HumidAirOutputError)
     /// if the property is not available or calculation fails.
-    pub fn density(&mut self) -> OutputResult<f64> {
+    pub fn density(&self) -> OutputResult<f64> {
         self.specific_volume().map(|value| 1.0 / value)
     }
 
@@ -39,7 +39,7 @@ impl HumidAir {
     ///
     /// Returns a [`HumidAirOutputError`](crate::humid_air::HumidAirOutputError)
     /// if the property is not available or calculation fails.
-    pub fn density_da(&mut self) -> OutputResult<f64> {
+    pub fn density_da(&self) -> OutputResult<f64> {
         self.specific_volume_da().map(|value| 1.0 / value)
     }
 
@@ -49,7 +49,7 @@ impl HumidAir {
     ///
     /// Returns a [`HumidAirOutputError`](crate::humid_air::HumidAirOutputError)
     /// if the property is not available or calculation fails.
-    pub fn compressibility(&mut self) -> OutputResult<f64> {
+    pub fn compressibility(&self) -> OutputResult<f64> {
         self.positive_output(HumidAirParam::Z)
     }
 
@@ -59,7 +59,7 @@ impl HumidAir {
     ///
     /// Returns a [`HumidAirOutputError`](crate::humid_air::HumidAirOutputError)
     /// if the property is not available or calculation fails.
-    pub fn conductivity(&mut self) -> OutputResult<f64> {
+    pub fn conductivity(&self) -> OutputResult<f64> {
         self.positive_output(HumidAirParam::Conductivity)
     }
 
@@ -69,7 +69,7 @@ impl HumidAir {
     ///
     /// Returns a [`HumidAirOutputError`](crate::humid_air::HumidAirOutputError)
     /// if the property is not available or calculation fails.
-    pub fn dew_temperature(&mut self) -> OutputResult<f64> {
+    pub fn dew_temperature(&self) -> OutputResult<f64> {
         self.positive_output(HumidAirParam::TDew)
     }
 
@@ -79,7 +79,7 @@ impl HumidAir {
     ///
     /// Returns a [`HumidAirOutputError`](crate::humid_air::HumidAirOutputError)
     /// if the property is not available or calculation fails.
-    pub fn dynamic_viscosity(&mut self) -> OutputResult<f64> {
+    pub fn dynamic_viscosity(&self) -> OutputResult<f64> {
         self.positive_output(HumidAirParam::DynamicViscosity)
     }
 
@@ -89,7 +89,7 @@ impl HumidAir {
     ///
     /// Returns a [`HumidAirOutputError`](crate::humid_air::HumidAirOutputError)
     /// if the property is not available or calculation fails.
-    pub fn enthalpy(&mut self) -> OutputResult<f64> {
+    pub fn enthalpy(&self) -> OutputResult<f64> {
         self.output(HumidAirParam::Hha)
     }
 
@@ -99,7 +99,7 @@ impl HumidAir {
     ///
     /// Returns a [`HumidAirOutputError`](crate::humid_air::HumidAirOutputError)
     /// if the property is not available or calculation fails.
-    pub fn enthalpy_da(&mut self) -> OutputResult<f64> {
+    pub fn enthalpy_da(&self) -> OutputResult<f64> {
         self.output(HumidAirParam::Hda)
     }
 
@@ -109,7 +109,7 @@ impl HumidAir {
     ///
     /// Returns a [`HumidAirOutputError`](crate::humid_air::HumidAirOutputError)
     /// if the property is not available or calculation fails.
-    pub fn entropy(&mut self) -> OutputResult<f64> {
+    pub fn entropy(&self) -> OutputResult<f64> {
         self.output(HumidAirParam::Sha)
     }
 
@@ -119,7 +119,7 @@ impl HumidAir {
     ///
     /// Returns a [`HumidAirOutputError`](crate::humid_air::HumidAirOutputError)
     /// if the property is not available or calculation fails.
-    pub fn entropy_da(&mut self) -> OutputResult<f64> {
+    pub fn entropy_da(&self) -> OutputResult<f64> {
         self.output(HumidAirParam::Sda)
     }
 
@@ -129,7 +129,7 @@ impl HumidAir {
     ///
     /// Returns a [`HumidAirOutputError`](crate::humid_air::HumidAirOutputError)
     /// if the property is not available or calculation fails.
-    pub fn pressure(&mut self) -> OutputResult<f64> {
+    pub fn pressure(&self) -> OutputResult<f64> {
         self.positive_output(HumidAirParam::P)
     }
 
@@ -139,7 +139,7 @@ impl HumidAir {
     ///
     /// Returns a [`HumidAirOutputError`](crate::humid_air::HumidAirOutputError)
     /// if the property is not available or calculation fails.
-    pub fn rel_humidity(&mut self) -> OutputResult<f64> {
+    pub fn rel_humidity(&self) -> OutputResult<f64> {
         let key = HumidAirParam::R;
         self.output(key).and_then(|value| guard(key, value, |x| (0.0..=1.0).contains(&x)))
     }
@@ -150,7 +150,7 @@ impl HumidAir {
     ///
     /// Returns a [`HumidAirOutputError`](crate::humid_air::HumidAirOutputError)
     /// if the property is not available or calculation fails.
-    pub fn specific_heat(&mut self) -> OutputResult<f64> {
+    pub fn specific_heat(&self) -> OutputResult<f64> {
         self.positive_output(HumidAirParam::Cpha)
     }
 
@@ -160,7 +160,7 @@ impl HumidAir {
     ///
     /// Returns a [`HumidAirOutputError`](crate::humid_air::HumidAirOutputError)
     /// if the property is not available or calculation fails.
-    pub fn specific_heat_da(&mut self) -> OutputResult<f64> {
+    pub fn specific_heat_da(&self) -> OutputResult<f64> {
         self.positive_output(HumidAirParam::Cpda)
     }
 
@@ -170,7 +170,7 @@ impl HumidAir {
     ///
     /// Returns a [`HumidAirOutputError`](crate::humid_air::HumidAirOutputError)
     /// if the property is not available or calculation fails.
-    pub fn specific_heat_const_volume(&mut self) -> OutputResult<f64> {
+    pub fn specific_heat_const_volume(&self) -> OutputResult<f64> {
         self.positive_output(HumidAirParam::Cvha)
     }
 
@@ -180,7 +180,7 @@ impl HumidAir {
     ///
     /// Returns a [`HumidAirOutputError`](crate::humid_air::HumidAirOutputError)
     /// if the property is not available or calculation fails.
-    pub fn specific_heat_const_volume_da(&mut self) -> OutputResult<f64> {
+    pub fn specific_heat_const_volume_da(&self) -> OutputResult<f64> {
         self.positive_output(HumidAirParam::Cvda)
     }
 
@@ -190,7 +190,7 @@ impl HumidAir {
     ///
     /// Returns a [`HumidAirOutputError`](crate::humid_air::HumidAirOutputError)
     /// if the property is not available or calculation fails.
-    pub fn specific_volume(&mut self) -> OutputResult<f64> {
+    pub fn specific_volume(&self) -> OutputResult<f64> {
         self.positive_output(HumidAirParam::Vha)
     }
 
@@ -200,7 +200,7 @@ impl HumidAir {
     ///
     /// Returns a [`HumidAirOutputError`](crate::humid_air::HumidAirOutputError)
     /// if the property is not available or calculation fails.
-    pub fn specific_volume_da(&mut self) -> OutputResult<f64> {
+    pub fn specific_volume_da(&self) -> OutputResult<f64> {
         self.positive_output(HumidAirParam::Vda)
     }
 
@@ -210,7 +210,7 @@ impl HumidAir {
     ///
     /// Returns a [`HumidAirOutputError`](crate::humid_air::HumidAirOutputError)
     /// if the property is not available or calculation fails.
-    pub fn temperature(&mut self) -> OutputResult<f64> {
+    pub fn temperature(&self) -> OutputResult<f64> {
         self.positive_output(HumidAirParam::T)
     }
 
@@ -220,7 +220,7 @@ impl HumidAir {
     ///
     /// Returns a [`HumidAirOutputError`](crate::humid_air::HumidAirOutputError)
     /// if the property is not available or calculation fails.
-    pub fn water_mole_fraction(&mut self) -> OutputResult<f64> {
+    pub fn water_mole_fraction(&self) -> OutputResult<f64> {
         self.non_negative_output(HumidAirParam::PsiW)
     }
 
@@ -230,7 +230,7 @@ impl HumidAir {
     ///
     /// Returns a [`HumidAirOutputError`](crate::humid_air::HumidAirOutputError)
     /// if the property is not available or calculation fails.
-    pub fn water_partial_pressure(&mut self) -> OutputResult<f64> {
+    pub fn water_partial_pressure(&self) -> OutputResult<f64> {
         self.non_negative_output(HumidAirParam::Pw)
     }
 
@@ -240,7 +240,7 @@ impl HumidAir {
     ///
     /// Returns a [`HumidAirOutputError`](crate::humid_air::HumidAirOutputError)
     /// if the property is not available or calculation fails.
-    pub fn wet_bulb_temperature(&mut self) -> OutputResult<f64> {
+    pub fn wet_bulb_temperature(&self) -> OutputResult<f64> {
         self.positive_output(HumidAirParam::TWetBulb)
     }
 
@@ -262,7 +262,7 @@ impl HumidAir {
     /// use rfluids::{humid_air::StateResult, prelude::*};
     ///
     /// // After creation, the `HumidAir` instance has `Undefined` state variant
-    /// let mut humid_air: HumidAir<Undefined> = HumidAir::new();
+    /// let humid_air: HumidAir<Undefined> = HumidAir::new();
     ///
     /// // Calling `in_state` will move the initial value and
     /// // perform conversion between `Undefined` and `Defined` state variants
@@ -325,7 +325,7 @@ impl HumidAir {
     /// use rfluids::{humid_air::StateResult, prelude::*};
     ///
     /// // After creation, the `HumidAir` instance has `Undefined` state variant
-    /// let mut humid_air: HumidAir<Undefined> = HumidAir::new();
+    /// let humid_air: HumidAir<Undefined> = HumidAir::new();
     ///
     /// // Calling `in_state` will move the initial value and
     /// // perform conversion between `Undefined` and `Defined` state variants
@@ -369,15 +369,15 @@ impl HumidAir {
         HumidAir::new().in_state(input1, input2, input3)
     }
 
-    fn positive_output(&mut self, key: HumidAirParam) -> OutputResult<f64> {
+    fn positive_output(&self, key: HumidAirParam) -> OutputResult<f64> {
         self.output(key).and_then(|value| guard(key, value, |x| x > 0.0))
     }
 
-    fn non_negative_output(&mut self, key: HumidAirParam) -> OutputResult<f64> {
+    fn non_negative_output(&self, key: HumidAirParam) -> OutputResult<f64> {
         self.output(key).and_then(|value| guard(key, value, |x| x >= 0.0))
     }
 
-    fn output(&mut self, key: HumidAirParam) -> OutputResult<f64> {
+    fn output(&self, key: HumidAirParam) -> OutputResult<f64> {
         cached_output(&self.outputs, key, self.update_request.unwrap())
             .and_then(|value| guard(key, value, f64::is_finite))
     }

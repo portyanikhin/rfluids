@@ -52,7 +52,7 @@ macro_rules! test_output {
             fn [<$name _ $ok>](ctx: Context) {
                 // Given
                 let Context { $ok, .. } = ctx;
-                let mut sut = ctx.sut($ok);
+                let sut = ctx.sut($ok);
 
                 // When
                 let res = sut.$name();
@@ -66,7 +66,7 @@ macro_rules! test_output {
             fn [<$name _ $err>](ctx: Context) {
                 // Given
                 let Context { $err, .. } = ctx;
-                let mut sut = ctx.sut($err);
+                let sut = ctx.sut($err);
 
                 // When
                 let res = sut.$name();
@@ -81,7 +81,7 @@ macro_rules! test_output {
         fn $name(ctx: Context) {
             // Given
             let Context { $ok, .. } = ctx;
-            let mut sut = ctx.sut($ok);
+            let sut = ctx.sut($ok);
 
             // When
             let res = sut.$name();
