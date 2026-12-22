@@ -282,10 +282,14 @@ pub enum FluidOutputError {
 
 #[cfg(test)]
 mod tests {
+    use static_assertions::assert_impl_all;
     use strum::IntoEnumIterator;
 
     use super::*;
     use crate::substance::*;
+
+    assert_impl_all!(Fluid<Undefined>: Send, Sync);
+    assert_impl_all!(Fluid: Send, Sync);
 
     #[test]
     fn from_each_pure() {

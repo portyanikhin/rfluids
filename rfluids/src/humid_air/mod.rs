@@ -71,3 +71,14 @@ pub enum HumidAirOutputError {
     #[error("failed to calculate the output value of `{0:?}`: {1}")]
     CalculationFailed(HumidAirParam, CoolPropError),
 }
+
+#[cfg(test)]
+mod tests {
+    use static_assertions::assert_impl_all;
+
+    use super::*;
+    use crate::state_variant::Undefined;
+
+    assert_impl_all!(HumidAir<Undefined>: Send, Sync);
+    assert_impl_all!(HumidAir: Send, Sync);
+}

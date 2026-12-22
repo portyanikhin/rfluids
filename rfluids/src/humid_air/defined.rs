@@ -401,12 +401,14 @@ impl PartialEq for HumidAir {
 
 #[cfg(test)]
 mod tests {
+    use std::{sync::Barrier, thread};
+
     use rstest::*;
 
     use super::*;
     use crate::{
         humid_air::HumidAirStateError,
-        test::{SutFactory, test_output},
+        test::{SutFactory, assert_relative_eq, test_output},
     };
 
     struct Context {
@@ -563,5 +565,91 @@ mod tests {
         assert_eq!(clone, sut);
         assert_eq!(clone.update_request, sut.update_request);
         assert_eq!(clone.outputs, sut.outputs);
+    }
+
+    #[rstest]
+    fn shared_reads_populate_cache_and_update_resets_outputs(ctx: Context) {
+        // Given
+        let Context { pressure, relative_humidity, valid, .. } = ctx;
+        let mut sut = ctx.sut(valid);
+        assert_eq!(sut.outputs.len(), 3);
+
+        // When
+        let shared: &HumidAir = &sut;
+        let initial_enthalpy = shared.enthalpy().unwrap();
+        let _ = shared.wet_bulb_temperature().unwrap();
+        let _ = shared.density().unwrap();
+        let _ = shared.density_da().unwrap();
+
+        // Then
+        assert!(sut.outputs.contains_key(&HumidAirParam::Hha));
+        assert!(sut.outputs.contains_key(&HumidAirParam::TWetBulb));
+        assert!(sut.outputs.contains_key(&HumidAirParam::Vha));
+        assert!(sut.outputs.contains_key(&HumidAirParam::Vda));
+
+        // When
+        sut.update(pressure, HumidAirInput::temperature(303.15), relative_humidity).unwrap();
+
+        // Then
+        assert_eq!(sut.outputs.len(), 3);
+        assert!(!sut.outputs.contains_key(&HumidAirParam::Hha));
+        assert!((sut.enthalpy().unwrap() - initial_enthalpy).abs() > 1e3);
+    }
+
+    #[rstest]
+    fn concurrent_shared_reads(ctx: Context) {
+        // Given
+        const THREADS: usize = 8;
+        let Context { valid, .. } = ctx;
+        let reference = ctx.sut(valid);
+        let expected = [
+            reference.abs_humidity().unwrap(),
+            reference.enthalpy().unwrap(),
+            reference.wet_bulb_temperature().unwrap(),
+            reference.dew_temperature().unwrap(),
+            reference.density().unwrap(),
+            reference.density_da().unwrap(),
+            reference.specific_heat().unwrap(),
+        ];
+        let sut = ctx.sut(valid);
+        let barrier = Barrier::new(THREADS);
+
+        // When
+        let results: Vec<[f64; 7]> = thread::scope(|scope| {
+            let handles = (0..THREADS)
+                .map(|thread_id| {
+                    let sut = &sut;
+                    let barrier = &barrier;
+                    scope.spawn(move || {
+                        barrier.wait();
+                        let getters: [fn(&HumidAir) -> OutputResult<f64>; 7] = [
+                            HumidAir::abs_humidity,
+                            HumidAir::enthalpy,
+                            HumidAir::wet_bulb_temperature,
+                            HumidAir::dew_temperature,
+                            HumidAir::density,
+                            HumidAir::density_da,
+                            HumidAir::specific_heat,
+                        ];
+                        let mut values = [0.0; 7];
+                        for pass in 0..2 {
+                            for offset in 0..getters.len() {
+                                let idx = (thread_id + pass + offset) % getters.len();
+                                values[idx] = getters[idx](sut).unwrap();
+                            }
+                        }
+                        values
+                    })
+                })
+                .collect::<Vec<_>>();
+            handles.into_iter().map(|h| h.join().expect("reader thread should not panic")).collect()
+        });
+
+        // Then
+        for actual in results {
+            for (actual, expected) in actual.into_iter().zip(expected) {
+                assert_relative_eq!(actual, expected);
+            }
+        }
     }
 }
