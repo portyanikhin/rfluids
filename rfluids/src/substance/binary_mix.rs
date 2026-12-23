@@ -484,13 +484,58 @@ impl BinaryMixKind {
 }
 
 /// [`BinaryMixKind`] with specified fraction _(mass-based or volume-based)_.
+///
+/// Create instances via [`BinaryMixKind::with_fraction`], which validates that the fraction is
+/// within the valid range for the selected kind.
+///
+/// # Examples
+///
+/// ```
+/// use rfluids::prelude::*;
+///
+/// let mix = BinaryMixKind::MPG.with_fraction(0.4)?;
+/// assert_eq!(mix.kind(), BinaryMixKind::MPG);
+/// assert_eq!(mix.fraction(), 0.4);
+/// # Ok::<(), rfluids::Error>(())
+/// ```
 #[derive(Clone, Copy, Debug, PartialEq)]
-#[non_exhaustive]
 pub struct BinaryMix {
+    kind: BinaryMixKind,
+    fraction: f64,
+}
+
+impl BinaryMix {
     /// Specified kind.
-    pub kind: BinaryMixKind,
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use rfluids::prelude::*;
+    ///
+    /// let mix = BinaryMixKind::MPG.with_fraction(0.4)?;
+    /// assert_eq!(mix.kind(), BinaryMixKind::MPG);
+    /// # Ok::<(), rfluids::Error>(())
+    /// ```
+    #[must_use]
+    pub const fn kind(&self) -> BinaryMixKind {
+        self.kind
+    }
+
     /// Specified fraction **\[dimensionless, from 0 to 1\]**.
-    pub fraction: f64,
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use rfluids::prelude::*;
+    ///
+    /// let mix = BinaryMixKind::MPG.with_fraction(0.4)?;
+    /// assert_eq!(mix.fraction(), 0.4);
+    /// # Ok::<(), rfluids::Error>(())
+    /// ```
+    #[must_use]
+    pub const fn fraction(&self) -> f64 {
+        self.fraction
+    }
 }
 
 /// Error during creation of [`BinaryMix`].
@@ -586,18 +631,17 @@ mod tests {
             let average = min.midpoint(max);
 
             // When
-            let BinaryMix { kind: kind1, fraction: fraction1 } = kind.with_fraction(min).unwrap();
-            let BinaryMix { kind: kind2, fraction: fraction2 } =
-                kind.with_fraction(average).unwrap();
-            let BinaryMix { kind: kind3, fraction: fraction3 } = kind.with_fraction(max).unwrap();
+            let mix1 = kind.with_fraction(min).unwrap();
+            let mix2 = kind.with_fraction(average).unwrap();
+            let mix3 = kind.with_fraction(max).unwrap();
 
             // Then
-            assert_eq!(kind1, kind);
-            assert_eq!(kind2, kind);
-            assert_eq!(kind3, kind);
-            assert_eq!(fraction1, min);
-            assert_eq!(fraction2, average);
-            assert_eq!(fraction3, max);
+            assert_eq!(mix1.kind(), kind);
+            assert_eq!(mix2.kind(), kind);
+            assert_eq!(mix3.kind(), kind);
+            assert_eq!(mix1.fraction(), min);
+            assert_eq!(mix2.fraction(), average);
+            assert_eq!(mix3.fraction(), max);
         }
     }
 
