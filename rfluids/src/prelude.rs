@@ -9,5 +9,8 @@ pub use crate::{
     },
     native::{AbstractState, CoolProp},
     state_variant::*,
-    substance::{BinaryMix, BinaryMixKind, CustomMix, IncompPure, PredefinedMix, Pure, Substance},
+    substance::{
+        BinaryMix, BinaryMixKind, CustomMix, CustomMixKind, IncompPure, PredefinedMix, Pure,
+        Substance,
+    },
 };

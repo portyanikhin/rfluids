@@ -5,24 +5,42 @@ use crate::{
     fluid::backend::DefaultBackend, io::FluidTrivialParam::MolarMass, native::AbstractState,
 };
 
+/// [`CustomMix`] kind _(mole-based or mass-based)_.
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+pub enum CustomMixKind {
+    /// Mole-based mixture _(with mole fractions)_.
+    MoleBased,
+    /// Mass-based mixture _(with mass fractions)_.
+    MassBased,
+}
+
 /// `CoolProp` custom mixture.
+///
+/// Create instances via [`CustomMix::mole_based`] or [`CustomMix::mass_based`], which validate
+/// that at least two unique components are provided and their fractions are valid and sum to `1`.
+///
+/// # Examples
+///
+/// ```
+/// use rfluids::prelude::*;
+///
+/// let mix = CustomMix::mole_based([(Pure::Water, 0.8), (Pure::Ethanol, 0.2)])?;
+/// assert_eq!(mix.kind(), CustomMixKind::MoleBased);
+/// assert_eq!(mix.components().get(&Pure::Water), Some(&0.8));
+/// # Ok::<(), rfluids::Error>(())
+/// ```
 ///
 /// # See Also
 ///
 /// - [Custom Mixtures](https://coolprop.org/fluid_properties/Mixtures.html)
 #[derive(Clone, Debug, PartialEq)]
-pub enum CustomMix {
-    /// Mole-based mixture _(with mole fractions)_.
-    #[non_exhaustive]
-    MoleBased(HashMap<Pure, f64>),
-
-    /// Mass-based mixture _(with mass fractions)_.
-    #[non_exhaustive]
-    MassBased(HashMap<Pure, f64>),
+pub struct CustomMix {
+    kind: CustomMixKind,
+    components: HashMap<Pure, f64>,
 }
 
 impl CustomMix {
-    /// Creates and returns a new [`CustomMix::MoleBased`] instance.
+    /// Creates and returns a new mole-based [`CustomMix`] instance.
     ///
     /// # Arguments
     ///
@@ -44,10 +62,10 @@ impl CustomMix {
     pub fn mole_based(components: impl Into<HashMap<Pure, f64>>) -> Result<Self, CustomMixError> {
         let components = components.into();
         Self::validate(&components)?;
-        Ok(Self::MoleBased(components))
+        Ok(Self { kind: CustomMixKind::MoleBased, components })
     }
 
-    /// Creates and returns a new [`CustomMix::MassBased`] instance.
+    /// Creates and returns a new mass-based [`CustomMix`] instance.
     ///
     /// # Arguments
     ///
@@ -69,10 +87,11 @@ impl CustomMix {
     pub fn mass_based(components: impl Into<HashMap<Pure, f64>>) -> Result<Self, CustomMixError> {
         let components = components.into();
         Self::validate(&components)?;
-        Ok(Self::MassBased(components))
+        Ok(Self { kind: CustomMixKind::MassBased, components })
     }
 
-    /// Convert to [`CustomMix::MoleBased`] _(mass fractions will be converted to mole fractions)_.
+    /// Converts to a mole-based [`CustomMix`]
+    /// _(mass fractions will be converted to mole fractions)_.
     ///
     /// # Examples
     ///
@@ -88,29 +107,54 @@ impl CustomMix {
     /// ```
     #[must_use]
     pub fn into_mole_based(self) -> Self {
-        match self {
-            CustomMix::MassBased(c) => {
-                let mut components = c;
+        match self.kind {
+            CustomMixKind::MassBased => {
+                let mut components = self.components;
                 let mut sum = 0.0;
-                for component in &mut components {
-                    *component.1 /= Self::molar_mass(*component.0);
-                    sum += *component.1;
+                for (&pure, fraction) in &mut components {
+                    *fraction /= Self::molar_mass(pure);
+                    sum += *fraction;
                 }
-                for component in &mut components {
-                    *component.1 /= sum;
+                for fraction in components.values_mut() {
+                    *fraction /= sum;
                 }
-                Self::MoleBased(HashMap::from_iter(components))
+                Self { kind: CustomMixKind::MoleBased, components }
             }
-            CustomMix::MoleBased(_) => self,
+            CustomMixKind::MoleBased => self,
         }
     }
 
-    /// Specified components and their fractions.
+    /// Specified kind.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use rfluids::prelude::*;
+    ///
+    /// let mix = CustomMix::mass_based([(Pure::Water, 0.6), (Pure::Ethanol, 0.4)])?;
+    /// assert_eq!(mix.kind(), CustomMixKind::MassBased);
+    /// # Ok::<(), rfluids::Error>(())
+    /// ```
     #[must_use]
-    pub fn components(&self) -> &HashMap<Pure, f64> {
-        match self {
-            CustomMix::MoleBased(components) | CustomMix::MassBased(components) => components,
-        }
+    pub const fn kind(&self) -> CustomMixKind {
+        self.kind
+    }
+
+    /// Specified components and their fractions.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use rfluids::prelude::*;
+    ///
+    /// let mix = CustomMix::mole_based([(Pure::Water, 0.8), (Pure::Ethanol, 0.2)])?;
+    /// assert_eq!(mix.components().get(&Pure::Water), Some(&0.8));
+    /// assert_eq!(mix.components().get(&Pure::Ethanol), Some(&0.2));
+    /// # Ok::<(), rfluids::Error>(())
+    /// ```
+    #[must_use]
+    pub const fn components(&self) -> &HashMap<Pure, f64> {
+        &self.components
     }
 
     fn validate(components: &HashMap<Pure, f64>) -> Result<(), CustomMixError> {
@@ -166,8 +210,8 @@ mod tests {
         let res2 = CustomMix::mass_based(components);
 
         // Then
-        assert!(res1.is_ok());
-        assert!(res2.is_ok());
+        assert_eq!(res1.unwrap().kind(), CustomMixKind::MoleBased);
+        assert_eq!(res2.unwrap().kind(), CustomMixKind::MassBased);
     }
 
     #[rstest]
@@ -211,6 +255,7 @@ mod tests {
 
         // Then
         assert_eq!(res, sut);
+        assert_eq!(res.kind(), CustomMixKind::MoleBased);
         assert!(matches(&res, [("Water", 0.8), ("Ethanol", 0.2)]));
     }
 
@@ -224,6 +269,8 @@ mod tests {
 
         // Then
         assert_ne!(res, sut);
+        assert_eq!(sut.kind(), CustomMixKind::MassBased);
+        assert_eq!(res.kind(), CustomMixKind::MoleBased);
         assert!(matches(&sut, [("R32", 0.5), ("R125", 0.5)]));
         assert!(matches(
             &res,
