@@ -8,6 +8,8 @@ use super::{FluidParam, Input};
 /// use rfluids::prelude::*;
 ///
 /// let pressure = FluidInput::pressure(101_325.0);
+/// assert_eq!(pressure.key(), FluidParam::P);
+/// assert_eq!(pressure.value(), 101_325.0);
 /// ```
 pub type FluidInput = Input<FluidParam>;
 
@@ -15,67 +17,67 @@ impl FluidInput {
     /// Mass density **\[kg/m³\]**.
     #[must_use]
     pub fn density(value: f64) -> Self {
-        Self { key: FluidParam::DMass, value }
+        Self::new(FluidParam::DMass, value)
     }
 
     /// Mass specific enthalpy **\[J/kg\]**.
     #[must_use]
     pub fn enthalpy(value: f64) -> Self {
-        Self { key: FluidParam::HMass, value }
+        Self::new(FluidParam::HMass, value)
     }
 
     /// Mass specific entropy **\[J/kg/K\]**.
     #[must_use]
     pub fn entropy(value: f64) -> Self {
-        Self { key: FluidParam::SMass, value }
+        Self::new(FluidParam::SMass, value)
     }
 
     /// Mass specific internal energy **\[J/kg\]**.
     #[must_use]
     pub fn internal_energy(value: f64) -> Self {
-        Self { key: FluidParam::UMass, value }
+        Self::new(FluidParam::UMass, value)
     }
 
     /// Molar density **\[mol/m³\]**.
     #[must_use]
     pub fn molar_density(value: f64) -> Self {
-        Self { key: FluidParam::DMolar, value }
+        Self::new(FluidParam::DMolar, value)
     }
 
     /// Molar specific enthalpy **\[J/mol\]**.
     #[must_use]
     pub fn molar_enthalpy(value: f64) -> Self {
-        Self { key: FluidParam::HMolar, value }
+        Self::new(FluidParam::HMolar, value)
     }
 
     /// Molar specific entropy **\[J/mol/K\]**.
     #[must_use]
     pub fn molar_entropy(value: f64) -> Self {
-        Self { key: FluidParam::SMolar, value }
+        Self::new(FluidParam::SMolar, value)
     }
 
     /// Molar specific internal energy **\[J/mol\]**.
     #[must_use]
     pub fn molar_internal_energy(value: f64) -> Self {
-        Self { key: FluidParam::UMolar, value }
+        Self::new(FluidParam::UMolar, value)
     }
 
     /// Mole-based vapor quality **\[dimensionless, from 0 to 1\]**.
     #[must_use]
     pub fn molar_quality(value: f64) -> Self {
-        Self { key: FluidParam::Q, value }
+        Self::new(FluidParam::Q, value)
     }
 
     /// Pressure **\[Pa\]**.
     #[must_use]
     pub fn pressure(value: f64) -> Self {
-        Self { key: FluidParam::P, value }
+        Self::new(FluidParam::P, value)
     }
 
     /// Mass-based vapor quality **\[dimensionless, from 0 to 1\]**.
     #[must_use]
     pub fn quality(value: f64) -> Self {
-        Self { key: FluidParam::QMass, value }
+        Self::new(FluidParam::QMass, value)
     }
 
     /// Specific volume **\[m³/kg\]**.
@@ -90,7 +92,7 @@ impl FluidInput {
     /// Temperature **\[K\]**.
     #[must_use]
     pub fn temperature(value: f64) -> Self {
-        Self { key: FluidParam::T, value }
+        Self::new(FluidParam::T, value)
     }
 }
 

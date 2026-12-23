@@ -5,9 +5,11 @@ use super::{HumidAirParam, Input};
 /// # Examples
 ///
 /// ```
-/// use rfluids::prelude::*;
+/// use rfluids::{io::HumidAirParam, prelude::*};
 ///
 /// let pressure = HumidAirInput::pressure(101_325.0);
+/// assert_eq!(pressure.key(), HumidAirParam::P);
+/// assert_eq!(pressure.value(), 101_325.0);
 /// ```
 pub type HumidAirInput = Input<HumidAirParam>;
 
@@ -15,7 +17,7 @@ impl HumidAirInput {
     /// Absolute humidity **\[kg water/kg dry air\]**.
     #[must_use]
     pub fn abs_humidity(value: f64) -> Self {
-        Self { key: HumidAirParam::W, value }
+        Self::new(HumidAirParam::W, value)
     }
 
     /// Altitude above sea level **\[m\]**.
@@ -56,79 +58,79 @@ impl HumidAirInput {
     /// Dew-point temperature **\[K\]**.
     #[must_use]
     pub fn dew_temperature(value: f64) -> Self {
-        Self { key: HumidAirParam::TDew, value }
+        Self::new(HumidAirParam::TDew, value)
     }
 
     /// Specific enthalpy per unit of humid air **\[J/kg humid air\]**.
     #[must_use]
     pub fn enthalpy(value: f64) -> Self {
-        Self { key: HumidAirParam::Hha, value }
+        Self::new(HumidAirParam::Hha, value)
     }
 
     /// Specific enthalpy per unit of dry air **\[J/kg dry air\]**.
     #[must_use]
     pub fn enthalpy_da(value: f64) -> Self {
-        Self { key: HumidAirParam::Hda, value }
+        Self::new(HumidAirParam::Hda, value)
     }
 
     /// Specific entropy per unit of humid air **\[J/kg humid air/K\]**.
     #[must_use]
     pub fn entropy(value: f64) -> Self {
-        Self { key: HumidAirParam::Sha, value }
+        Self::new(HumidAirParam::Sha, value)
     }
 
     /// Specific entropy per unit of dry air **\[J/kg dry air/K\]**.
     #[must_use]
     pub fn entropy_da(value: f64) -> Self {
-        Self { key: HumidAirParam::Sda, value }
+        Self::new(HumidAirParam::Sda, value)
     }
 
     /// Pressure **\[Pa\]**.
     #[must_use]
     pub fn pressure(value: f64) -> Self {
-        Self { key: HumidAirParam::P, value }
+        Self::new(HumidAirParam::P, value)
     }
 
     /// Relative humidity **\[dimensionless, from 0 to 1\]**.
     #[must_use]
     pub fn rel_humidity(value: f64) -> Self {
-        Self { key: HumidAirParam::R, value }
+        Self::new(HumidAirParam::R, value)
     }
 
     /// Specific volume per unit of humid air **\[m³/kg humid air\]**.
     #[must_use]
     pub fn specific_volume(value: f64) -> Self {
-        Self { key: HumidAirParam::Vha, value }
+        Self::new(HumidAirParam::Vha, value)
     }
 
     /// Specific volume per unit of dry air **\[m³/kg dry air\]**.
     #[must_use]
     pub fn specific_volume_da(value: f64) -> Self {
-        Self { key: HumidAirParam::Vda, value }
+        Self::new(HumidAirParam::Vda, value)
     }
 
     /// Dry-bulb temperature **\[K\]**.
     #[must_use]
     pub fn temperature(value: f64) -> Self {
-        Self { key: HumidAirParam::T, value }
+        Self::new(HumidAirParam::T, value)
     }
 
     /// Water mole fraction **\[mol water/mol humid air\]**.
     #[must_use]
     pub fn water_mole_fraction(value: f64) -> Self {
-        Self { key: HumidAirParam::PsiW, value }
+        Self::new(HumidAirParam::PsiW, value)
     }
 
     /// Partial pressure of water vapor **\[Pa\]**.
     #[must_use]
     pub fn water_partial_pressure(value: f64) -> Self {
-        Self { key: HumidAirParam::Pw, value }
+        Self::new(HumidAirParam::Pw, value)
     }
 
     /// Wet-bulb temperature **\[K\]**.
     #[must_use]
     pub fn wet_bulb_temperature(value: f64) -> Self {
-        Self { key: HumidAirParam::TWetBulb, value }
+        Self::new(HumidAirParam::TWetBulb, value)
     }
 }
 
@@ -173,7 +175,7 @@ mod tests {
         let sut = HumidAirInput::altitude(valid).unwrap();
 
         // When
-        let HumidAirInput { key, value } = sut;
+        let (key, value) = (sut.key(), sut.value());
 
         // Then
         assert_eq!(key, HumidAirParam::P);

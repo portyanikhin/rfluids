@@ -9,12 +9,12 @@ pub(crate) fn cached_output(
     cache.get_or_compute(key, || {
         CoolProp::ha_props_si(
             key,
-            request.0.key,
-            request.0.value,
-            request.1.key,
-            request.1.value,
-            request.2.key,
-            request.2.value,
+            request.0.key(),
+            request.0.value(),
+            request.1.key(),
+            request.1.value(),
+            request.2.key(),
+            request.2.value(),
         )
         .map_err(|e| HumidAirOutputError::CalculationFailed(key, e))
     })

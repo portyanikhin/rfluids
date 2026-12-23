@@ -17,7 +17,7 @@ impl TryFrom<(HumidAirInput, HumidAirInput, HumidAirInput)> for HumidAirUpdateRe
         inputs: (HumidAirInput, HumidAirInput, HumidAirInput),
     ) -> Result<Self, Self::Error> {
         let inputs_array: [HumidAirInput; 3] = inputs.into();
-        let (keys, values) = (inputs_array.map(|x| x.key), inputs_array.map(|x| x.value));
+        let (keys, values) = (inputs_array.map(|x| x.key()), inputs_array.map(|x| x.value()));
         if HashSet::from(keys).len() != 3 {
             return Err(HumidAirStateError::InvalidInputs(keys[0], keys[1], keys[2]));
         }
