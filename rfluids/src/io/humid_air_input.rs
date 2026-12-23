@@ -5,7 +5,7 @@ use super::{HumidAirParam, Input};
 /// # Examples
 ///
 /// ```
-/// use rfluids::{io::HumidAirParam, prelude::*};
+/// use rfluids::prelude::*;
 ///
 /// let pressure = HumidAirInput::pressure(101_325.0);
 /// assert_eq!(pressure.key(), HumidAirParam::P);

@@ -9,7 +9,7 @@
 /// ```
 /// use std::str::FromStr;
 ///
-/// use rfluids::io::HumidAirParam;
+/// use rfluids::prelude::*;
 ///
 /// assert_eq!(HumidAirParam::TDew.as_ref(), "D");
 /// assert_eq!(HumidAirParam::from_str("D"), Ok(HumidAirParam::TDew));
