@@ -392,7 +392,7 @@ impl TryFrom<&SubstanceWithBackend> for AbstractState {
                     (Cow::Borrowed(predefined_mix.into()), None)
                 }
                 Substance::BinaryMix(binary_mix) => {
-                    (Cow::Borrowed(binary_mix.kind.into()), Some(vec![binary_mix.fraction]))
+                    (Cow::Borrowed(binary_mix.kind().into()), Some(vec![binary_mix.fraction()]))
                 }
                 Substance::CustomMix(custom_mix) => {
                     let mix = custom_mix.clone().into_mole_based();

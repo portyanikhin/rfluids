@@ -202,7 +202,7 @@ impl Substance {
             Substance::IncompPure(incomp_pure) => Cow::Borrowed(incomp_pure.into()),
             Substance::PredefinedMix(predefined_mix) => Cow::Borrowed(predefined_mix.into()),
             Substance::BinaryMix(binary_mix) => {
-                let name = format!("{}[{}]", binary_mix.kind.as_ref(), binary_mix.fraction);
+                let name = format!("{}[{}]", binary_mix.kind().as_ref(), binary_mix.fraction());
                 Cow::Owned(name)
             }
             Substance::CustomMix(custom_mix) => {
@@ -264,7 +264,7 @@ impl Substance {
     #[must_use]
     pub fn composition_id(&self) -> Cow<'static, str> {
         match self {
-            Substance::BinaryMix(binary_mix) => Cow::Borrowed(binary_mix.kind.into()),
+            Substance::BinaryMix(binary_mix) => Cow::Borrowed(binary_mix.kind().into()),
             Substance::CustomMix(custom_mix) => {
                 let mix = custom_mix.clone().into_mole_based();
                 let mut components: Vec<_> = mix.components().iter().collect();

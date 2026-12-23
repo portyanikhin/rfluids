@@ -35,7 +35,7 @@ impl DefaultBackend for Substance {
             Substance::Pure(pure) => pure.default_backend(),
             Substance::IncompPure(incomp_pure) => incomp_pure.default_backend(),
             Substance::PredefinedMix(predefined_mix) => predefined_mix.default_backend(),
-            Substance::BinaryMix(binary_mix) => binary_mix.kind.default_backend(),
+            Substance::BinaryMix(binary_mix) => binary_mix.kind().default_backend(),
             Substance::CustomMix(mix) => mix.default_backend(),
         }
     }
