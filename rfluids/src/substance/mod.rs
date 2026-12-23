@@ -18,7 +18,9 @@
 //!
 //!         - [`BinaryMixKind`] -- binary mixture kinds
 //!
-//!     - [`CustomMix`] -- custom mixtures
+//!     - [`CustomMix`] -- custom mixtures:
+//!
+//!         - [`CustomMixKind`] -- custom mixture kinds
 //!
 //! Each substance type can be converted into the [`Substance`] enum
 //! using the standard [`From`]/[`Into`] traits.
