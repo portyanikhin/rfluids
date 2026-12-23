@@ -20,7 +20,7 @@ macro_rules! test_input {
             let sut = $crate::io::Input::<$type>::$name(42.0);
 
             // When
-            let (key, value) = (sut.key, sut.value);
+            let (key, value) = (sut.key(), sut.value());
 
             // Then
             assert_eq!(key, $type::$key);
@@ -34,7 +34,7 @@ macro_rules! test_input {
             let sut = $crate::io::Input::<$type>::$name(42.0);
 
             // When
-            let (key, value) = (sut.key, sut.value);
+            let (key, value) = (sut.key(), sut.value());
 
             // Then
             assert_eq!(key, $type::$key);

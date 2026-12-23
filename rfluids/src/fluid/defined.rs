@@ -1182,7 +1182,7 @@ mod tests {
         let res = sut.update(pressure, pressure);
 
         // Then
-        assert_eq!(res, Err(FluidStateError::InvalidInputPair(pressure.key, pressure.key)));
+        assert_eq!(res, Err(FluidStateError::InvalidInputPair(pressure.key(), pressure.key())));
     }
 
     #[rstest]
@@ -1236,7 +1236,7 @@ mod tests {
         let res = sut.in_state(pressure, pressure);
 
         // Then
-        assert_eq!(res, Err(FluidStateError::InvalidInputPair(pressure.key, pressure.key)));
+        assert_eq!(res, Err(FluidStateError::InvalidInputPair(pressure.key(), pressure.key())));
     }
 
     #[rstest]

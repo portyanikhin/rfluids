@@ -290,8 +290,8 @@ impl<S: StateVariant> Fluid<S> {
         self.backend_mut().update(request.input_pair, request.value1, request.value2)?;
         let outputs = self.outputs.get_mut();
         outputs.clear();
-        outputs.insert(input1.key, Ok(input1.value));
-        outputs.insert(input2.key, Ok(input2.value));
+        outputs.insert(input1.key(), Ok(input1.value()));
+        outputs.insert(input2.key(), Ok(input2.value()));
         self.update_request = Some(request);
         Ok(())
     }
