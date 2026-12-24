@@ -109,8 +109,9 @@ jobs:
             label: linux-aarch64
           - os: ubuntu-latest
             label: linux-x86-64
-          - os: macos-latest
-            label: macos-aarch64
+          # Temporarily disabled due to GitHub Actions macos-latest runner issues
+          # - os: macos-latest
+          #   label: macos-aarch64
           - os: macos-15-intel
             label: macos-x86-64
           - os: windows-11-arm
