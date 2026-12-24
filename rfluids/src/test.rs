@@ -76,20 +76,6 @@ macro_rules! test_output {
             })*
         }
     };
-    ($name:ident, $ok:ident: $ok_value:expr, always_ok) => {
-        #[rstest::rstest]
-        fn $name(ctx: Context) {
-            // Given
-            let Context { $ok, .. } = ctx;
-            let sut = ctx.sut($ok);
-
-            // When
-            let res = sut.$name();
-
-            // Then
-            $crate::test::assert_relative_eq!(res, $ok_value);
-        }
-    };
 }
 
 pub(crate) use test_output;
