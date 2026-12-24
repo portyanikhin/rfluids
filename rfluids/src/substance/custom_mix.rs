@@ -16,8 +16,9 @@ pub enum CustomMixKind {
 
 /// `CoolProp` custom mixture.
 ///
-/// Create instances via [`CustomMix::mole_based`] or [`CustomMix::mass_based`], which validate
-/// that at least two unique components are provided and their fractions are valid and sum to `1`.
+/// Create instances via [`CustomMix::mole_based`] or [`CustomMix::mass_based`],
+/// which validate that at least two unique components are provided, with fractions
+/// strictly in `(0, 1)` that sum to `1`.
 ///
 /// # Examples
 ///
@@ -45,7 +46,7 @@ impl CustomMix {
     /// # Arguments
     ///
     /// - `components` -- any type convertible into a hash map of components and their _mole_
-    ///   fractions **\[dimensionless, from 0 to 1\]**
+    ///   fractions **\[dimensionless, exclusive between 0 and 1\]**
     ///
     /// # Errors
     ///
@@ -70,7 +71,7 @@ impl CustomMix {
     /// # Arguments
     ///
     /// - `components` -- any type convertible into a hash map of components and their _mass_
-    ///   fractions **\[dimensionless, from 0 to 1\]**
+    ///   fractions **\[dimensionless, exclusive between 0 and 1\]**
     ///
     /// # Errors
     ///
@@ -161,7 +162,7 @@ impl CustomMix {
         if components.len() < 2 {
             return Err(CustomMixError::NotEnoughComponents);
         }
-        if components.values().any(|f| !(0.0..=1.0).contains(f)) {
+        if components.values().any(|&f| !(0.0 < f && f < 1.0)) {
             return Err(CustomMixError::InvalidFraction);
         }
         if (components.values().sum::<f64>() - 1.0).abs() > 1e-6 {
@@ -225,7 +226,35 @@ mod tests {
         CustomMixError::InvalidFraction
     )]
     #[case(
+        [(Pure::R32, 0.0), (Pure::R125, 1.0)],
+        CustomMixError::InvalidFraction
+    )]
+    #[case(
+        [(Pure::R32, -0.0), (Pure::R125, 1.0)],
+        CustomMixError::InvalidFraction
+    )]
+    #[case(
+        [(Pure::R32, 0.5), (Pure::R125, 0.5), (Pure::Water, 0.0)],
+        CustomMixError::InvalidFraction
+    )]
+    #[case(
+        [(Pure::R32, 1.0), (Pure::R125, 0.1)],
+        CustomMixError::InvalidFraction
+    )]
+    #[case(
         [(Pure::R32, 1.5), (Pure::R125, 0.5)],
+        CustomMixError::InvalidFraction
+    )]
+    #[case(
+        [(Pure::R32, f64::NAN), (Pure::R125, 0.5)],
+        CustomMixError::InvalidFraction
+    )]
+    #[case(
+        [(Pure::R32, f64::INFINITY), (Pure::R125, 0.5)],
+        CustomMixError::InvalidFraction
+    )]
+    #[case(
+        [(Pure::R32, f64::NEG_INFINITY), (Pure::R125, 0.5)],
         CustomMixError::InvalidFraction
     )]
     #[case(
