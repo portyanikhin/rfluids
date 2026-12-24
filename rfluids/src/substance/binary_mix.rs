@@ -542,7 +542,7 @@ impl BinaryMix {
 #[derive(Clone, Debug, PartialEq, thiserror::Error)]
 pub enum BinaryMixError {
     /// Specified fraction is invalid.
-    #[error("specified fraction `{specified:?}` is out of possible range [{min:.1}; {max:.1}]")]
+    #[error("specified fraction `{specified:?}` is out of possible range [{min:?}; {max:?}]")]
     InvalidFraction {
         /// Specified value.
         specified: f64,
