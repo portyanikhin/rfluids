@@ -165,9 +165,12 @@ impl<S: StateVariant> Fluid<S> {
     }
 
     /// Maximum temperature **\[K\]**.
-    #[must_use]
-    pub fn max_temperature(&self) -> f64 {
-        self.positive_trivial_output(FluidTrivialParam::TMax).unwrap()
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
+    pub fn max_temperature(&self) -> OutputResult<f64> {
+        self.positive_trivial_output(FluidTrivialParam::TMax)
     }
 
     /// Minimum pressure **\[Pa\]**.
@@ -180,9 +183,12 @@ impl<S: StateVariant> Fluid<S> {
     }
 
     /// Minimum temperature **\[K\]**.
-    #[must_use]
-    pub fn min_temperature(&self) -> f64 {
-        self.positive_trivial_output(FluidTrivialParam::TMin).unwrap()
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
+    pub fn min_temperature(&self) -> OutputResult<f64> {
+        self.positive_trivial_output(FluidTrivialParam::TMin)
     }
 
     /// Molar mass **\[kg/mol\]**.

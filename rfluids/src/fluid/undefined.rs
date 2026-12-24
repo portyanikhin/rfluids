@@ -234,6 +234,7 @@ mod tests {
         water: Pure,
         incomp_water: IncompPure,
         r22: Pure,
+        r22_pcsaft: (Pure, BaseBackend),
         r32: Pure,
         r444a: PredefinedMix,
         pg: BinaryMix,
@@ -251,6 +252,18 @@ mod tests {
         }
     }
 
+    impl<S, B> SutFactory<(S, B)> for Context
+    where
+        S: Into<Substance>,
+        B: Into<Backend>,
+    {
+        type Sut = Fluid<Undefined>;
+
+        fn sut(&self, (substance, backend): (S, B)) -> Self::Sut {
+            Fluid::builder().substance(substance).with_backend(backend).build().unwrap()
+        }
+    }
+
     #[fixture]
     fn ctx() -> Context {
         Context {
@@ -259,6 +272,7 @@ mod tests {
             water: Pure::Water,
             incomp_water: IncompPure::Water,
             r22: Pure::R22,
+            r22_pcsaft: (Pure::R22, BaseBackend::PcSaft),
             r32: Pure::R32,
             r444a: PredefinedMix::R444A,
             pg: BinaryMixKind::MPG.with_fraction(0.4).unwrap(),
@@ -277,9 +291,9 @@ mod tests {
     test_output!(gwp500, r32: 205.0, water: Err);
     test_output!(health_hazard, water: 0.0, incomp_water: Err);
     test_output!(max_pressure, water: 1e9, incomp_water: Err);
-    test_output!(max_temperature, water: 2e3, always_ok);
+    test_output!(max_temperature, water: 2e3, r22_pcsaft: Err);
     test_output!(min_pressure, water: 611.654_800_896_868_4, incomp_water: Err);
-    test_output!(min_temperature, water: 273.16, always_ok);
+    test_output!(min_temperature, water: 273.16, r22_pcsaft: Err);
     test_output!(molar_mass, water: 0.018_015_268, incomp_water: Err);
     test_output!(odp, r22: 0.05, water: Err, incomp_water: Err);
     test_output!(physical_hazard, water: 0.0, incomp_water: Err);
