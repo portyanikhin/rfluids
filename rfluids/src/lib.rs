@@ -170,24 +170,24 @@
 //! ```
 //! use rfluids::prelude::*;
 //!
-//! let humid_air = HumidAir::new().in_state(
+//! let first = HumidAir::new().in_state(
 //!     HumidAirInput::altitude(0.0)?,
 //!     HumidAirInput::temperature(293.15),
 //!     HumidAirInput::rel_humidity(0.5),
 //! )?;
-//! let mut another_humid_air = HumidAir::new().in_state(
+//! let mut second = HumidAir::new().in_state(
 //!     HumidAirInput::pressure(101_325.0),
 //!     HumidAirInput::temperature(293.15),
 //!     HumidAirInput::rel_humidity(0.5),
 //! )?;
-//! assert_eq!(humid_air, another_humid_air);
+//! assert_eq!(first, second);
 //!
-//! another_humid_air.update(
+//! second.update(
 //!     HumidAirInput::pressure(101_325.0),
 //!     HumidAirInput::temperature(303.15),
 //!     HumidAirInput::rel_humidity(0.5),
 //! )?;
-//! assert_ne!(humid_air, another_humid_air);
+//! assert_ne!(first, second);
 //! # Ok::<(), rfluids::Error>(())
 //! ```
 //!

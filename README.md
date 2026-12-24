@@ -145,9 +145,8 @@ Density **\[kg/m³\]** of ethanol aqueous solution
 use approx::assert_relative_eq;
 use rfluids::prelude::*;
 
-let mix =
-    Fluid::try_from(CustomMix::mass_based([(Pure::Water, 0.6), (Pure::Ethanol, 0.4)])?)?
-        .in_state(FluidInput::pressure(200e3), FluidInput::temperature(277.15))?;
+let mix = Fluid::try_from(CustomMix::mass_based([(Pure::Water, 0.6), (Pure::Ethanol, 0.4)])?)?
+    .in_state(FluidInput::pressure(200e3), FluidInput::temperature(277.15))?;
 assert_relative_eq!(mix.density()?, 943.048_340_435_632_6, max_relative = 1e-6);
 ```
 
@@ -178,24 +177,24 @@ Equality is checked by the thermodynamic state:
 ```rust
 use rfluids::prelude::*;
 
-let humid_air = HumidAir::new().in_state(
+let first = HumidAir::new().in_state(
     HumidAirInput::altitude(0.0)?,
     HumidAirInput::temperature(293.15),
     HumidAirInput::rel_humidity(0.5),
 )?;
-let mut another_humid_air = HumidAir::new().in_state(
+let mut second = HumidAir::new().in_state(
     HumidAirInput::pressure(101_325.0),
     HumidAirInput::temperature(293.15),
     HumidAirInput::rel_humidity(0.5),
 )?;
-assert_eq!(humid_air, another_humid_air);
+assert_eq!(first, second);
 
-another_humid_air.update(
+second.update(
     HumidAirInput::pressure(101_325.0),
     HumidAirInput::temperature(303.15),
     HumidAirInput::rel_humidity(0.5),
 )?;
-assert_ne!(humid_air, another_humid_air);
+assert_ne!(first, second);
 ```
 
 You can also specify a `CoolProp` backend for
@@ -214,7 +213,7 @@ let if97_water = Fluid::builder()
     .build()?
     .in_state(FluidInput::pressure(101_325.0), FluidInput::temperature(293.15))?;
 
-// Same fluids with different backends are never equal
+// Fluids with different backends are never equal
 assert_ne!(water, if97_water);
 
 // Different backends may yield slightly different results for the same property
