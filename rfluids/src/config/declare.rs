@@ -48,7 +48,17 @@ macro_rules! declare_config {
         }
 
         impl Config {
-            fn update(&mut self, new: Self) {
+            fn validate(&self) -> Result<(), crate::config::ConfigError> {
+                $(
+                    crate::config::validate_value(
+                        crate::io::ConfigKey::$key,
+                        &crate::io::ConfigValue::from(&self.$field),
+                    )?;
+                )*
+                Ok(())
+            }
+
+            fn update(&mut self, new: Self) -> Result<(), crate::config::ConfigError> {
                 $(
                     if self.$custom_field != new.$custom_field {
                         $custom_setter(new.$custom_field);
@@ -58,10 +68,13 @@ macro_rules! declare_config {
                 $(
                     if self.$field != new.$field {
                         let key = crate::io::ConfigKey::$key;
-                        crate::native::CoolProp::set_config(key, &new.$field).unwrap();
+                        crate::native::CoolProp::set_config(key, &new.$field).map_err(|source| {
+                            crate::config::ConfigError::UpdateFailed { key, source }
+                        })?;
                         self.$field = new.$field;
                     }
                 )*
+                Ok(())
             }
         }
 

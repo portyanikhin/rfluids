@@ -51,7 +51,7 @@ fn config_management(new_cfg: Config) {
     assert_eq!(cfg, Config::default());
 
     // When
-    config::update(new_cfg.clone());
+    config::update(new_cfg.clone()).unwrap();
     let cfg = config::read();
 
     // Then

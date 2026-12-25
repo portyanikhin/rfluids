@@ -70,7 +70,7 @@
 //!     println!("Loaded configuration: {cfg:#?}");
 //!
 //!     // Update crate configuration
-//!     rfluids::config::update(cfg);
+//!     rfluids::config::update(cfg).unwrap();
 //! }
 //! ```
 //!
@@ -87,12 +87,15 @@ mod declare;
 
 use std::{
     path::PathBuf,
-    sync::{LazyLock, RwLock},
+    sync::{LazyLock, PoisonError, RwLock},
 };
 
 use declare::declare_config;
 
-use crate::native::CoolProp;
+use crate::{
+    io::{ConfigKey, ConfigValue},
+    native::{CoolProp, CoolPropError},
+};
 
 static CONFIG: LazyLock<RwLock<Config>> = LazyLock::new(|| RwLock::new(Config::default()));
 
@@ -296,11 +299,6 @@ declare_config! {
 /// This function acquires a read lock on the global configuration state and returns
 /// a clone of the current [`Config`].
 ///
-/// # Panics
-///
-/// Panics if the internal read lock is poisoned. This should only occur if another thread
-/// panicked while holding the write lock.
-///
 /// # Examples
 ///
 /// ```no_run
@@ -310,7 +308,7 @@ declare_config! {
 /// println!("Current configuration: {cfg:#?}");
 /// ```
 pub fn read() -> Config {
-    CONFIG.read().unwrap().clone()
+    CONFIG.read().unwrap_or_else(PoisonError::into_inner).clone()
 }
 
 /// Updates the crate configuration with new values.
@@ -318,22 +316,21 @@ pub fn read() -> Config {
 /// To create a new configuration, use [`Config::builder`] to build a configuration
 /// with only the fields you want to change.
 ///
-/// This function compares each field of the new configuration with the current one.
-/// For any field that has changed, it synchronizes the value with the underlying `CoolProp`
-/// library before updating the global state.
+/// All fields of `new` are validated before modifying `CoolProp` or the global configuration
+/// state. If validation fails, no changes are applied.
+///
+/// For each field that differs from the current configuration, this function synchronizes the
+/// value with the underlying `CoolProp` library before updating the global state.
 ///
 /// `CoolProp` configuration is global. For predictable behavior, call this function during
 /// application startup, before running calculations, and avoid changing configuration while
 /// calculations are already in progress.
 ///
-/// # Panics
+/// # Errors
 ///
-/// Panics if `CoolProp` rejects a configuration value. This should never happen in practice,
-/// as the implementation uses only valid configuration keys with correctly typed values.
-/// `CoolProp` validates only the type correctness for each existing configuration key.
-///
-/// Also panics if the internal write lock is poisoned. This should only occur if another thread
-/// panicked while holding the write lock.
+/// Returns a [`ConfigError`] if any floating-point field is not finite (`NaN`, `+inf`, or
+/// `-inf`), if any character or path field contains an interior NUL byte, or if `CoolProp`
+/// rejects a configuration value.
 ///
 /// # Examples
 ///
@@ -347,22 +344,69 @@ pub fn read() -> Config {
 ///     .dont_check_prop_limits(true)
 ///     .build();
 ///
-/// config::update(new_cfg);
+/// config::update(new_cfg)?;
+/// # Ok::<(), rfluids::Error>(())
 /// ```
-pub fn update(new: Config) {
-    let mut cfg = CONFIG.write().unwrap();
-    cfg.update(new);
+pub fn update(new: Config) -> Result<(), ConfigError> {
+    new.validate()?;
+    let mut cfg = CONFIG.write().unwrap_or_else(PoisonError::into_inner);
+    cfg.update(new)
 }
 
 /// Resets the crate configuration to its default values.
 ///
 /// `CoolProp` configuration is global. For predictable behavior, reset configuration only before
 /// running calculations, or as part of test setup/teardown when no calculations are running.
-///
-/// # Panics
-///
-/// Panics if the internal write lock is poisoned. This should only occur if another thread
-/// panicked while holding the write lock.
 pub fn reset() {
-    update(Config::default());
+    update(Config::default()).expect("default configuration should be valid");
+}
+
+/// Error during [`update`].
+#[derive(Clone, Debug, Eq, PartialEq, thiserror::Error)]
+#[non_exhaustive]
+pub enum ConfigError {
+    /// Floating-point configuration value is not finite (`NaN`, `+inf`, or `-inf`).
+    #[error("configuration value for `{key:?}` must be finite")]
+    NonFiniteValue {
+        /// Configuration key whose value is invalid.
+        key: ConfigKey,
+    },
+
+    /// Configuration value contains an interior NUL byte.
+    #[error(
+        "configuration value for `{key:?}` contains an interior NUL byte at byte position {pos}"
+    )]
+    InteriorNul {
+        /// Configuration key whose value is invalid.
+        key: ConfigKey,
+        /// Byte position of the interior NUL byte.
+        pos: usize,
+    },
+
+    /// Failed to apply a configuration value in `CoolProp`.
+    #[error("failed to apply configuration value for `{key:?}`: {source}")]
+    UpdateFailed {
+        /// Configuration key whose value could not be applied.
+        key: ConfigKey,
+        /// Underlying `CoolProp` error.
+        #[source]
+        source: CoolPropError,
+    },
+}
+
+fn validate_value(key: ConfigKey, value: &ConfigValue<'_>) -> Result<(), ConfigError> {
+    match value {
+        ConfigValue::Float(val) if !val.is_finite() => Err(ConfigError::NonFiniteValue { key }),
+        ConfigValue::Char('\0') => Err(ConfigError::InteriorNul { key, pos: 0 }),
+        ConfigValue::OptionPath(Some(path)) => {
+            if let Some(pos) = path.to_string_lossy().as_bytes().iter().position(|&b| b == 0) {
+                return Err(ConfigError::InteriorNul { key, pos });
+            }
+            Ok(())
+        }
+        ConfigValue::Bool(_)
+        | ConfigValue::Float(_)
+        | ConfigValue::Char(_)
+        | ConfigValue::OptionPath(None) => Ok(()),
+    }
 }
