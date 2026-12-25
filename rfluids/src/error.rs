@@ -1,4 +1,5 @@
 use crate::{
+    config::ConfigError,
     fluid::{FluidBuildError, FluidOutputError, FluidPhaseError, FluidStateError},
     humid_air::{HumidAirOutputError, HumidAirStateError},
     io::AltitudeError,
@@ -13,6 +14,10 @@ pub enum Error {
     /// `CoolProp` error.
     #[error(transparent)]
     CoolProp(#[from] CoolPropError),
+
+    /// Error during [`config::update`](crate::config::update).
+    #[error(transparent)]
+    Config(#[from] ConfigError),
 
     /// Error during creation of [`BinaryMix`](crate::substance::BinaryMix).
     #[error(transparent)]
