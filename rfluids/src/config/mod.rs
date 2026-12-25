@@ -410,3 +410,105 @@ fn validate_value(key: ConfigKey, value: &ConfigValue<'_>) -> Result<(), ConfigE
         | ConfigValue::OptionPath(None) => Ok(()),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use rstest::*;
+
+    use super::*;
+
+    #[test]
+    fn validate_default() {
+        // Given
+        let sut = Config::default();
+
+        // When
+        let res = sut.validate();
+
+        // Then
+        assert!(res.is_ok());
+    }
+
+    #[test]
+    fn validate_valid_paths() {
+        // Given
+        let sut = Config::builder()
+            .alt_refprop_path("path/to/refprop")
+            .alt_refprop_lib_path("path/to/refprop/lib")
+            .alt_refprop_hmx_bnc_path("path/to/refprop/hmx.bnc")
+            .alt_svd_tables_path("path/to/svd/tables")
+            .alt_tables_path("path/to/tables")
+            .vtpr_unifac_path("path/to/unifac/json")
+            .build();
+
+        // When
+        let res = sut.validate();
+
+        // Then
+        assert!(res.is_ok());
+    }
+
+    #[rstest]
+    #[case(ConfigKey::PhaseEnvelopeStartPressurePa, |v| {
+        Config::builder().phase_envelope_start_pressure_pa(v).build()
+    })]
+    #[case(ConfigKey::RUCodata, |v| Config::builder().ru_codata(v).build())]
+    #[case(ConfigKey::SpinodalMinDelta, |v| Config::builder().spinodal_min_delta(v).build())]
+    #[case(ConfigKey::MaxTableDirSizeInGb, |v| {
+        Config::builder().max_table_dir_size_in_gb(v).build()
+    })]
+    fn validate_non_finite_float(
+        #[case] key: ConfigKey,
+        #[case] make_cfg: fn(f64) -> Config,
+        #[values(f64::NAN, f64::INFINITY, f64::NEG_INFINITY)] value: f64,
+    ) {
+        // Given
+        let sut = make_cfg(value);
+
+        // When
+        let res = sut.validate();
+
+        // Then
+        assert_eq!(res, Err(ConfigError::NonFiniteValue { key }));
+    }
+
+    #[rstest]
+    #[case(ConfigKey::FloatPunctuation, Config::builder().float_punctuation('\0').build())]
+    #[case(ConfigKey::ListPunctuation, Config::builder().list_punctuation('\0').build())]
+    fn validate_interior_nul_char(#[case] key: ConfigKey, #[case] sut: Config) {
+        // When
+        let res = sut.validate();
+
+        // Then
+        assert_eq!(res, Err(ConfigError::InteriorNul { key, pos: 0 }));
+    }
+
+    #[rstest]
+    #[case(ConfigKey::AltRefpropPath, |p: &str| Config::builder().alt_refprop_path(p).build())]
+    #[case(ConfigKey::AltRefpropLibPath, |p: &str| {
+        Config::builder().alt_refprop_lib_path(p).build()
+    })]
+    #[case(ConfigKey::AltRefpropHmxBncPath, |p: &str| {
+        Config::builder().alt_refprop_hmx_bnc_path(p).build()
+    })]
+    #[case(ConfigKey::AltSvdTablesPath, |p: &str| {
+        Config::builder().alt_svd_tables_path(p).build()
+    })]
+    #[case(ConfigKey::AltTablesPath, |p: &str| Config::builder().alt_tables_path(p).build())]
+    #[case(ConfigKey::VtPrUnifacPath, |p: &str| Config::builder().vtpr_unifac_path(p).build())]
+    fn validate_interior_nul_path(
+        #[case] key: ConfigKey,
+        #[case] make_cfg: fn(&str) -> Config,
+        #[values(("foo\0bar", 3), ("\0", 0))] path_and_pos: (&str, usize),
+    ) {
+        // Given
+        let (path, pos) = path_and_pos;
+        let sut = make_cfg(path);
+
+        // When
+        let res = sut.validate();
+
+        // Then
+        assert_eq!(res, Err(ConfigError::InteriorNul { key, pos }));
+    }
+}
