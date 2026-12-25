@@ -1,8 +1,13 @@
+use std::sync::{Mutex, PoisonError};
+
 use rfluids::{
-    config::{self, Config},
+    config::{self, Config, ConfigError},
+    io::ConfigKey,
     native::CoolProp,
 };
 use rstest::*;
+
+static CONFIG_TEST_LOCK: Mutex<()> = Mutex::new(());
 
 #[fixture]
 fn new_cfg() -> Config {
@@ -43,6 +48,8 @@ fn new_cfg() -> Config {
 
 #[rstest]
 fn config_management(new_cfg: Config) {
+    let _guard = CONFIG_TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+
     // When
     let cfg = config::read();
 
@@ -65,4 +72,84 @@ fn config_management(new_cfg: Config) {
     // Then
     assert_eq!(CoolProp::get_debug_level(), 0);
     assert_eq!(cfg, Config::default());
+}
+
+#[rstest]
+fn update_non_finite_float(#[values(f64::NAN, f64::INFINITY, f64::NEG_INFINITY)] value: f64) {
+    let _guard = CONFIG_TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+
+    // Given
+    let before = config::read();
+    let before_debug = CoolProp::get_debug_level();
+    let invalid =
+        Config::builder().debug_level(10).enable_superancillaries(false).ru_codata(value).build();
+
+    // When
+    let res = config::update(invalid);
+
+    // Then
+    assert_eq!(res, Err(ConfigError::NonFiniteValue { key: ConfigKey::RUCodata }));
+    assert_eq!(config::read(), before);
+    assert_eq!(CoolProp::get_debug_level(), before_debug);
+}
+
+#[rstest]
+#[case(
+    ConfigKey::FloatPunctuation,
+    Config::builder()
+        .debug_level(10)
+        .enable_superancillaries(false)
+        .float_punctuation('\0')
+        .build()
+)]
+#[case(
+    ConfigKey::ListPunctuation,
+    Config::builder()
+        .debug_level(10)
+        .enable_superancillaries(false)
+        .list_punctuation('\0')
+        .build()
+)]
+fn update_interior_nul_char(#[case] key: ConfigKey, #[case] invalid: Config) {
+    let _guard = CONFIG_TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+
+    // Given
+    let before = config::read();
+    let before_debug = CoolProp::get_debug_level();
+
+    // When
+    let res = config::update(invalid);
+
+    // Then
+    assert_eq!(res, Err(ConfigError::InteriorNul { key, pos: 0 }));
+    assert_eq!(config::read(), before);
+    assert_eq!(CoolProp::get_debug_level(), before_debug);
+}
+
+#[rstest]
+fn update_interior_nul_path(new_cfg: Config) {
+    let _guard = CONFIG_TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+
+    // Given
+    let before = config::read();
+    let before_debug = CoolProp::get_debug_level();
+    let invalid = Config::builder()
+        .debug_level(10)
+        .enable_superancillaries(false)
+        .alt_tables_path("foo\0bar")
+        .build();
+
+    // When
+    let res = config::update(invalid);
+
+    // Then
+    assert_eq!(res, Err(ConfigError::InteriorNul { key: ConfigKey::AltTablesPath, pos: 3 }));
+    assert_eq!(config::read(), before);
+    assert_eq!(CoolProp::get_debug_level(), before_debug);
+
+    // Subsequent valid updates and reset still succeed
+    config::update(new_cfg.clone()).unwrap();
+    assert_eq!(config::read(), new_cfg);
+    config::reset();
+    assert_eq!(config::read(), Config::default());
 }
