@@ -98,8 +98,8 @@ mod tests {
 
     #[rstest]
     fn try_new_non_finite_inputs(
-        #[values(f64::NAN, f64::INFINITY, -f64::INFINITY)] temperature: f64,
-        #[values(f64::NAN, f64::INFINITY, -f64::INFINITY, 101_325.0)] pressure: f64,
+        #[values(f64::NAN, f64::INFINITY, f64::NEG_INFINITY)] temperature: f64,
+        #[values(f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 101_325.0)] pressure: f64,
     ) {
         // Given
         let input1 = FluidInput::temperature(temperature);
