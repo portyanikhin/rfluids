@@ -1,5 +1,5 @@
 use super::FluidStateError;
-use crate::io::{FluidInput, FluidInputPair, FluidParam};
+use crate::io::{FluidInput, FluidInputPair, FluidInputPairError, FluidParam};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct FluidUpdateRequest {
@@ -20,7 +20,7 @@ impl TryFrom<(FluidInput, FluidInput)> for FluidUpdateRequest {
 
     fn try_from(inputs: (FluidInput, FluidInput)) -> Result<Self, Self::Error> {
         let input_pair = FluidInputPair::try_from((inputs.0.key(), inputs.1.key()))
-            .map_err(|_| FluidStateError::InvalidInputPair(inputs.0.key(), inputs.1.key()))?;
+            .map_err(|FluidInputPairError(p1, p2)| FluidStateError::InvalidInputPair(p1, p2))?;
         if !inputs.0.value().is_finite() || !inputs.1.value().is_finite() {
             return Err(FluidStateError::InvalidInputValue);
         }

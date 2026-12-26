@@ -220,7 +220,7 @@ impl From<FluidInputPair> for (FluidParam, FluidParam) {
 }
 
 impl TryFrom<(FluidParam, FluidParam)> for FluidInputPair {
-    type Error = strum::ParseError;
+    type Error = FluidInputPairError;
 
     fn try_from(value: (FluidParam, FluidParam)) -> Result<Self, Self::Error> {
         match value {
@@ -353,10 +353,15 @@ impl TryFrom<(FluidParam, FluidParam)> for FluidInputPair {
             (FluidParam::DMolar, FluidParam::UMolar) | (FluidParam::UMolar, FluidParam::DMolar) => {
                 Ok(FluidInputPair::DMolarUMolar)
             }
-            _ => Err(strum::ParseError::VariantNotFound),
+            (first, second) => Err(FluidInputPairError(first, second)),
         }
     }
 }
+
+/// Error during [`FluidInputPair::try_from`].
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, thiserror::Error)]
+#[error("specified fluid input pair (`{0:?}`, `{1:?}`) is invalid")]
+pub struct FluidInputPairError(pub FluidParam, pub FluidParam);
 
 #[cfg(test)]
 mod tests {
@@ -575,6 +580,6 @@ mod tests {
         let res = FluidInputPair::try_from(invalid);
 
         // Then
-        assert!(res.is_err());
+        assert_eq!(res, Err(FluidInputPairError(invalid.0, invalid.1)));
     }
 }
