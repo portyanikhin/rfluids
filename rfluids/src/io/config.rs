@@ -39,7 +39,11 @@ use std::path::{Path, PathBuf};
     strum_macros::FromRepr,
     strum_macros::IntoStaticStr,
 )]
-#[strum(ascii_case_insensitive)]
+#[strum(
+    ascii_case_insensitive,
+    parse_err_ty = crate::ParseError,
+    parse_err_fn = crate::ParseError::new::<Self>
+)]
 pub enum ConfigKey {
     /// If `true`, evaluation of the stability of critical point will be skipped and point will be
     /// assumed to be stable.

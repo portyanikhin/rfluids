@@ -1,6 +1,7 @@
 // cSpell:disable
 
 use super::try_from;
+use crate::ParseError;
 
 /// `CoolProp` fluids input/output parameters.
 ///
@@ -62,7 +63,11 @@ use super::try_from;
     strum_macros::FromRepr,
     strum_macros::IntoStaticStr,
 )]
-#[strum(ascii_case_insensitive)]
+#[strum(
+    ascii_case_insensitive,
+    parse_err_ty = crate::ParseError,
+    parse_err_fn = crate::ParseError::new::<Self>
+)]
 #[repr(u8)]
 pub enum FluidParam {
     /// Temperature **\[K\]**.
@@ -309,15 +314,15 @@ impl From<FluidParam> for u8 {
 }
 
 impl TryFrom<u8> for FluidParam {
-    type Error = strum::ParseError;
+    type Error = ParseError;
 
     fn try_from(value: u8) -> Result<Self, Self::Error> {
-        FluidParam::from_repr(value).ok_or(strum::ParseError::VariantNotFound)
+        FluidParam::from_repr(value).ok_or_else(|| ParseError::new::<Self>(value))
     }
 }
 
 impl TryFrom<f64> for FluidParam {
-    type Error = strum::ParseError;
+    type Error = ParseError;
 
     fn try_from(value: f64) -> Result<Self, Self::Error> {
         try_from(value)
@@ -372,7 +377,11 @@ impl TryFrom<f64> for FluidParam {
     strum_macros::FromRepr,
     strum_macros::IntoStaticStr,
 )]
-#[strum(ascii_case_insensitive)]
+#[strum(
+    ascii_case_insensitive,
+    parse_err_ty = crate::ParseError,
+    parse_err_fn = crate::ParseError::new::<Self>
+)]
 #[repr(u8)]
 pub enum FluidTrivialParam {
     /// Molar gas constant **\[J/mol/K\]**.
@@ -502,15 +511,15 @@ impl From<FluidTrivialParam> for u8 {
 }
 
 impl TryFrom<u8> for FluidTrivialParam {
-    type Error = strum::ParseError;
+    type Error = ParseError;
 
     fn try_from(value: u8) -> Result<Self, Self::Error> {
-        FluidTrivialParam::from_repr(value).ok_or(strum::ParseError::VariantNotFound)
+        FluidTrivialParam::from_repr(value).ok_or_else(|| ParseError::new::<Self>(value))
     }
 }
 
 impl TryFrom<f64> for FluidTrivialParam {
-    type Error = strum::ParseError;
+    type Error = ParseError;
 
     fn try_from(value: f64) -> Result<Self, Self::Error> {
         try_from(value)
@@ -716,8 +725,8 @@ mod tests {
     #[case(vec!["Phase"], Phase)]
     fn from_valid_str<'a, T>(#[case] valid: Vec<&'a str>, #[case] expected: T)
     where
-        T: FromStr<Err = strum::ParseError>
-            + TryFrom<&'a str, Error = strum::ParseError>
+        T: FromStr<Err = ParseError>
+            + TryFrom<&'a str, Error = ParseError>
             + Debug
             + Copy
             + Eq
@@ -933,8 +942,8 @@ mod tests {
     #[case(85, Phase)]
     fn try_from_valid_u8_or_f64<T>(#[case] valid: u8, #[case] expected: T)
     where
-        T: TryFrom<u8, Error = strum::ParseError>
-            + TryFrom<f64, Error = strum::ParseError>
+        T: TryFrom<u8, Error = ParseError>
+            + TryFrom<f64, Error = ParseError>
             + Debug
             + Copy
             + Eq

@@ -1,4 +1,5 @@
 use super::try_from;
+use crate::ParseError;
 
 /// Phase states of fluids and mixtures.
 ///
@@ -47,7 +48,11 @@ use super::try_from;
     strum_macros::FromRepr,
     strum_macros::IntoStaticStr,
 )]
-#[strum(ascii_case_insensitive)]
+#[strum(
+    ascii_case_insensitive,
+    parse_err_ty = crate::ParseError,
+    parse_err_fn = crate::ParseError::new::<Self>
+)]
 #[repr(u8)]
 pub enum Phase {
     /// Liquid _([`P`](crate::io::FluidParam::P) <
@@ -135,15 +140,15 @@ impl From<Phase> for u8 {
 }
 
 impl TryFrom<u8> for Phase {
-    type Error = strum::ParseError;
+    type Error = ParseError;
 
     fn try_from(value: u8) -> Result<Self, Self::Error> {
-        Phase::from_repr(value).ok_or(strum::ParseError::VariantNotFound)
+        Phase::from_repr(value).ok_or_else(|| ParseError::new::<Self>(value))
     }
 }
 
 impl TryFrom<f64> for Phase {
-    type Error = strum::ParseError;
+    type Error = ParseError;
 
     fn try_from(value: f64) -> Result<Self, Self::Error> {
         try_from(value)

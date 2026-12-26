@@ -1,3 +1,5 @@
+use std::fmt::Display;
+
 use crate::{
     config::ConfigError,
     fluid::{FluidBuildError, FluidOutputError, FluidPhaseError, FluidStateError},
@@ -14,6 +16,10 @@ pub enum Error {
     /// `CoolProp` error.
     #[error(transparent)]
     CoolProp(#[from] CoolPropError),
+
+    /// Error during parsing or converting a value into an `rfluids` enum.
+    #[error(transparent)]
+    Parse(#[from] ParseError),
 
     /// Error during [`config::update`](crate::config::update).
     #[error(transparent)]
@@ -61,4 +67,32 @@ pub enum Error {
     /// output parameter value.
     #[error(transparent)]
     HumidAirOutput(#[from] HumidAirOutputError),
+}
+
+/// Error returned when parsing or converting a value into an `rfluids` enum fails.
+#[derive(Clone, Debug, Eq, Hash, PartialEq, thiserror::Error)]
+#[error("failed to parse `{value}` as `{target}`: no matching variant")]
+pub struct ParseError {
+    target: &'static str,
+    value: String,
+}
+
+impl ParseError {
+    /// Name of the target `rfluids` enum type (e.g., `"Pure"`, `"Phase"`).
+    #[must_use]
+    pub fn target(&self) -> &'static str {
+        self.target
+    }
+
+    /// Invalid input value that failed to parse or convert.
+    #[must_use]
+    pub fn value(&self) -> &str {
+        &self.value
+    }
+
+    pub(crate) fn new<T>(value: impl Display) -> Self {
+        let full = std::any::type_name::<T>();
+        let target = full.rsplit("::").next().unwrap();
+        Self { target, value: value.to_string() }
+    }
 }
