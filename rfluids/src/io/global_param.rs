@@ -29,7 +29,11 @@
     strum_macros::FromRepr,
     strum_macros::IntoStaticStr,
 )]
-#[strum(ascii_case_insensitive)]
+#[strum(
+    ascii_case_insensitive,
+    parse_err_ty = crate::ParseError,
+    parse_err_fn = crate::ParseError::new::<Self>
+)]
 #[non_exhaustive]
 pub enum GlobalParam {
     /// `CoolProp` library version.
