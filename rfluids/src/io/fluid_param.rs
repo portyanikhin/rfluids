@@ -748,16 +748,18 @@ mod tests {
     #[case("Hello, World!")]
     fn from_invalid_str(#[case] invalid: &str) {
         // When
-        let res1 = FluidParam::from_str(invalid);
-        let res2 = FluidParam::try_from(invalid);
-        let res3 = FluidTrivialParam::from_str(invalid);
-        let res4 = FluidTrivialParam::try_from(invalid);
+        let err1 = FluidParam::from_str(invalid).unwrap_err();
+        let err2 = FluidParam::try_from(invalid).unwrap_err();
+        let err3 = FluidTrivialParam::from_str(invalid).unwrap_err();
+        let err4 = FluidTrivialParam::try_from(invalid).unwrap_err();
 
         // Then
-        assert!(res1.is_err());
-        assert!(res2.is_err());
-        assert!(res3.is_err());
-        assert!(res4.is_err());
+        assert_eq!(err1, err2);
+        assert_eq!(err1.target(), "FluidParam");
+        assert_eq!(err1.value(), invalid);
+        assert_eq!(err3, err4);
+        assert_eq!(err3.target(), "FluidTrivialParam");
+        assert_eq!(err3.value(), invalid);
     }
 
     #[rstest]
@@ -959,29 +961,38 @@ mod tests {
     }
 
     #[rstest]
+    #[case(0)]
     #[case(254)]
     #[case(255)]
     fn try_from_invalid_u8(#[case] invalid: u8) {
         // When
-        let res1 = FluidParam::try_from(invalid);
-        let res2 = FluidTrivialParam::try_from(invalid);
+        let err1 = FluidParam::try_from(invalid).unwrap_err();
+        let err2 = FluidTrivialParam::try_from(invalid).unwrap_err();
 
         // Then
-        assert!(res1.is_err());
-        assert!(res2.is_err());
+        assert_eq!(err1.target(), "FluidParam");
+        assert_eq!(err1.value(), invalid.to_string());
+        assert_eq!(err2.target(), "FluidTrivialParam");
+        assert_eq!(err2.value(), invalid.to_string());
     }
 
     #[rstest]
     #[case(-1.0)]
+    #[case(0.5)]
     #[case(255.0)]
     #[case(100e3)]
+    #[case(f64::NAN)]
+    #[case(f64::INFINITY)]
+    #[case(f64::NEG_INFINITY)]
     fn try_from_invalid_f64(#[case] invalid: f64) {
         // When
-        let res1 = FluidParam::try_from(invalid);
-        let res2 = FluidTrivialParam::try_from(invalid);
+        let err1 = FluidParam::try_from(invalid).unwrap_err();
+        let err2 = FluidTrivialParam::try_from(invalid).unwrap_err();
 
         // Then
-        assert!(res1.is_err());
-        assert!(res2.is_err());
+        assert_eq!(err1.target(), "FluidParam");
+        assert_eq!(err1.value(), invalid.to_string());
+        assert_eq!(err2.target(), "FluidTrivialParam");
+        assert_eq!(err2.value(), invalid.to_string());
     }
 }
