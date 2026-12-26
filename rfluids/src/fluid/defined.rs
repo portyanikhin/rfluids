@@ -1316,6 +1316,102 @@ mod tests {
         assert_eq!(clone, sut);
         assert_eq!(clone.outputs, sut.outputs);
         assert_eq!(clone.trivial_outputs, sut.trivial_outputs);
+        assert_eq!(clone.specified_phase(), Phase::Gas);
+        assert_eq!(clone.phase(), sut.phase());
+        assert_relative_eq!(clone.density().unwrap(), sut.density().unwrap());
+        assert_relative_eq!(clone.enthalpy().unwrap(), sut.enthalpy().unwrap());
+        assert!(clone.density().unwrap() > 900.0);
+    }
+
+    #[rstest]
+    fn clone_preserves_state_computed_with_imposed_phase(ctx: Context) {
+        // Given
+        // Superheated metastable liquid water (without imposed phase, CoolProp solves gas)
+        let Context { pressure, water, .. } = ctx;
+        let superheated_t = FluidInput::temperature(374.15);
+        let sut = Fluid::from(water)
+            .specify_phase(Phase::Liquid)
+            .unwrap()
+            .in_state(pressure, superheated_t)
+            .unwrap();
+
+        // When
+        let clone = sut.clone();
+
+        // Then
+        assert_eq!(clone, sut);
+        assert_eq!(clone.specified_phase(), Phase::Liquid);
+        assert_eq!(clone.phase(), Phase::Liquid);
+        assert_relative_eq!(clone.density().unwrap(), sut.density().unwrap());
+        assert!(clone.density().unwrap() > 900.0);
+    }
+
+    #[rstest]
+    fn clone_preserves_state_after_unspecify_phase(ctx: Context) {
+        // Given
+        let Context { pressure, water, .. } = ctx;
+        let superheated_t = FluidInput::temperature(374.15);
+        let mut sut = Fluid::from(water)
+            .specify_phase(Phase::Liquid)
+            .unwrap()
+            .in_state(pressure, superheated_t)
+            .unwrap();
+        sut.unspecify_phase();
+
+        // When
+        let clone = sut.clone();
+
+        // Then
+        assert_eq!(clone, sut);
+        assert_eq!(clone.specified_phase(), Phase::NotImposed);
+        assert_eq!(clone.phase(), Phase::Liquid);
+        assert_relative_eq!(clone.density().unwrap(), sut.density().unwrap());
+        assert!(clone.density().unwrap() > 900.0);
+    }
+
+    #[rstest]
+    fn clone_preserves_state_after_changing_specified_phase(ctx: Context) {
+        // Given
+        let Context { pressure, water, .. } = ctx;
+        let superheated_t = FluidInput::temperature(374.15);
+        let mut sut = Fluid::from(water)
+            .specify_phase(Phase::Liquid)
+            .unwrap()
+            .in_state(pressure, superheated_t)
+            .unwrap();
+        sut.specify_phase(Phase::Gas).unwrap();
+
+        // When
+        let clone = sut.clone();
+
+        // Then
+        assert_eq!(clone, sut);
+        assert_eq!(clone.specified_phase(), Phase::Gas);
+        assert_eq!(clone.phase(), sut.phase());
+        assert_relative_eq!(clone.density().unwrap(), sut.density().unwrap());
+        assert_relative_eq!(clone.enthalpy().unwrap(), sut.enthalpy().unwrap());
+        assert!(clone.density().unwrap() > 900.0);
+    }
+
+    #[rstest]
+    fn eq_distinguishes_states_computed_with_different_imposed_phases(ctx: Context) {
+        // Given
+        let Context { pressure, water, .. } = ctx;
+        let superheated_t = FluidInput::temperature(374.15);
+        let mut metastable_liquid = Fluid::from(water)
+            .specify_phase(Phase::Liquid)
+            .unwrap()
+            .in_state(pressure, superheated_t)
+            .unwrap();
+        metastable_liquid.unspecify_phase();
+        let gas = Fluid::from(water).in_state(pressure, superheated_t).unwrap();
+
+        // Then
+        assert_eq!(metastable_liquid.specified_phase(), Phase::NotImposed);
+        assert_eq!(gas.specified_phase(), Phase::NotImposed);
+        assert_ne!(metastable_liquid, gas);
+        assert_eq!(metastable_liquid.phase(), Phase::Liquid);
+        assert_eq!(gas.phase(), Phase::Gas);
     }
 
     #[rstest]
