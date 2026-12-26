@@ -96,3 +96,40 @@ impl ParseError {
         Self { target, value: value.to_string() }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    mod parse_error {
+        use crate::{io::Phase, substance::Pure};
+
+        #[test]
+        fn from_str() {
+            // When
+            let err = Pure::try_from("mtn dew").unwrap_err();
+
+            // Then
+            assert_eq!(err.target(), "Pure");
+            assert_eq!(err.value(), "mtn dew");
+            assert_eq!(err.to_string(), "failed to parse `mtn dew` as `Pure`: no matching variant");
+        }
+
+        #[test]
+        fn from_numeric() {
+            // When
+            let err = Phase::try_from(255u8).unwrap_err();
+
+            // Then
+            assert_eq!(err.target(), "Phase");
+            assert_eq!(err.value(), "255");
+            assert_eq!(err.to_string(), "failed to parse `255` as `Phase`: no matching variant");
+
+            // When
+            let err = Phase::try_from(f64::NAN).unwrap_err();
+
+            // Then
+            assert_eq!(err.target(), "Phase");
+            assert_eq!(err.value(), "NaN");
+            assert_eq!(err.to_string(), "failed to parse `NaN` as `Phase`: no matching variant");
+        }
+    }
+}

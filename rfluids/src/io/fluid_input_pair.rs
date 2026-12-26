@@ -572,14 +572,18 @@ mod tests {
     }
 
     #[rstest]
-    #[case((CvMass, CpMass))]
-    #[case((Phase, DMolar))]
-    #[case((Tau, Delta))]
-    fn try_from_invalid_params(#[case] invalid: (FluidParam, FluidParam)) {
+    #[case((CvMass, CpMass), "specified fluid input pair (`CvMass`, `CpMass`) is invalid")]
+    #[case((Phase, DMolar), "specified fluid input pair (`Phase`, `DMolar`) is invalid")]
+    #[case((Tau, Delta), "specified fluid input pair (`Tau`, `Delta`) is invalid")]
+    fn try_from_invalid_params(
+        #[case] invalid: (FluidParam, FluidParam),
+        #[case] expected_msg: &str,
+    ) {
         // When
-        let res = FluidInputPair::try_from(invalid);
+        let err = FluidInputPair::try_from(invalid).unwrap_err();
 
         // Then
-        assert_eq!(res, Err(FluidInputPairError(invalid.0, invalid.1)));
+        assert_eq!(err, FluidInputPairError(invalid.0, invalid.1));
+        assert_eq!(err.to_string(), expected_msg);
     }
 }
