@@ -27,6 +27,7 @@
     "propssi",
     "repr",
     "rfluids",
+    "rsplit",
     "rstest",
     "rustc",
     "saft",
