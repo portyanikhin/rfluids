@@ -78,7 +78,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn get_or_compute_caches_value() {
+    fn get_or_compute() {
         // Given
         let sut = OutputCache::new();
         let calls = AtomicUsize::new(0);
@@ -98,7 +98,26 @@ mod tests {
     }
 
     #[test]
-    fn get_mut_and_clone() {
+    fn get_mut() {
+        // Given
+        let mut sut = OutputCache::new();
+
+        // When
+        sut.get_mut().insert("a", 1);
+
+        // Then
+        assert_eq!(sut.len(), 1);
+        assert!(sut.contains_key(&"a"));
+
+        // When
+        sut.get_mut().clear();
+
+        // Then
+        assert!(sut.is_empty());
+    }
+
+    #[test]
+    fn clone() {
         // Given
         let mut sut = OutputCache::new();
         sut.get_mut().insert("a", 1);
@@ -111,12 +130,24 @@ mod tests {
         assert!(sut.is_empty());
         assert_eq!(clone.len(), 1);
         assert!(clone.contains_key(&"a"));
-        assert_ne!(sut, clone);
-        assert_eq!(clone, clone);
     }
 
     #[test]
-    fn poisoned_lock_is_recovered() {
+    fn eq() {
+        // Given
+        let mut first = OutputCache::new();
+        first.get_mut().insert("a", 1);
+        let second = first.clone();
+        let empty = OutputCache::new();
+
+        // Then
+        assert_eq!(first, first);
+        assert_eq!(first, second);
+        assert_ne!(first, empty);
+    }
+
+    #[test]
+    fn poisoned_lock() {
         // Given
         let mut sut = OutputCache::new();
         sut.get_mut().insert("existing", 10);

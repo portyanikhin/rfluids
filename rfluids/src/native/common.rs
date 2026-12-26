@@ -203,7 +203,7 @@ mod tests {
         }
 
         #[test]
-        fn into_result_success_ignores_message() {
+        fn into_result_success_with_stale_message() {
             // Given
             let mut sut = ErrorBuffer::default();
             write_err_message(&mut sut, "stale error");
@@ -267,7 +267,7 @@ mod tests {
         }
 
         #[test]
-        fn zero_capacity_has_non_null_storage() {
+        fn as_mut_ptr_zero_capacity() {
             // Given
             let mut sut = StringBuffer::with_capacity(0);
 
@@ -360,7 +360,7 @@ mod tests {
         }
 
         #[test]
-        fn into_string_stops_at_first_nul() {
+        fn into_string_interior_nul() {
             // Given
             let bytes = b"first\0second";
             let mut sut = StringBuffer::with_capacity(bytes.len());
@@ -380,7 +380,7 @@ mod tests {
         }
 
         #[test]
-        fn into_string_without_nul_is_bounded_by_capacity() {
+        fn into_string_without_nul() {
             // Given
             let bytes = b"complete buffer";
             let mut sut = StringBuffer::with_capacity(bytes.len());
@@ -401,7 +401,7 @@ mod tests {
 
         #[test]
         #[should_panic(expected = "string buffer capacity exceeds `c_int::MAX`")]
-        fn with_capacity_exceeding_c_int_max_panics() {
+        fn with_capacity_exceeding_c_int_max() {
             // Given
             let capacity = usize::try_from(c_int::MAX).unwrap() + 1;
 

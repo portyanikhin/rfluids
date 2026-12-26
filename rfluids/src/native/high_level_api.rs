@@ -753,7 +753,7 @@ mod tests {
     }
 
     #[test]
-    fn parallel_errors_keep_their_fluid_name() {
+    fn props_si_error_thread_safety() {
         // Given
         const THREADS: usize = 16;
         let fluids =
@@ -805,9 +805,9 @@ mod tests {
     #[case("svdsbtl&if97::Water", true)]
     #[case("SVDSBTL&REFPROP::Water", true)]
     #[case("UNKNOWN::Water", true)]
-    fn high_level_access_classification(#[case] substance_name: &str, #[case] expected: bool) {
+    fn requires_exclusive(#[case] substance_name: &str, #[case] expected: bool) {
         // When
-        let res = requires_exclusive(substance_name);
+        let res = super::requires_exclusive(substance_name);
 
         // Then
         assert_eq!(res, expected);

@@ -476,7 +476,7 @@ mod tests {
     }
 
     #[test]
-    fn shared_backends_run_independent_states_in_parallel() {
+    fn thread_safety_shared_backends() {
         // Given
         const CASES: [SharedBackendCase; 6] = [
             SharedBackendCase {
@@ -863,13 +863,13 @@ mod tests {
     }
 
     #[test]
-    fn drop_releases_native_handle() {
+    fn drop() {
         // Given
         let sut = AbstractState::new("HEOS", "Water").unwrap();
         let handle = sut.handle;
 
         // When
-        drop(sut);
+        std::mem::drop(sut);
         let mut err_buffer = ErrorBuffer::default();
         let (err_code, err_message, err_buffer_capacity) = err_buffer.as_mut_parts();
         {

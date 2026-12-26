@@ -1324,7 +1324,7 @@ mod tests {
     }
 
     #[rstest]
-    fn clone_preserves_state_computed_with_imposed_phase(ctx: Context) {
+    fn clone_imposed_phase(ctx: Context) {
         // Given
         // Superheated metastable liquid water (without imposed phase, CoolProp solves gas)
         let Context { pressure, water, .. } = ctx;
@@ -1347,7 +1347,7 @@ mod tests {
     }
 
     #[rstest]
-    fn clone_preserves_state_after_unspecify_phase(ctx: Context) {
+    fn clone_after_unspecify_phase(ctx: Context) {
         // Given
         let Context { pressure, water, .. } = ctx;
         let superheated_t = FluidInput::temperature(374.15);
@@ -1370,7 +1370,7 @@ mod tests {
     }
 
     #[rstest]
-    fn clone_preserves_state_after_changing_specified_phase(ctx: Context) {
+    fn clone_changed_specified_phase(ctx: Context) {
         // Given
         let Context { pressure, water, .. } = ctx;
         let superheated_t = FluidInput::temperature(374.15);
@@ -1394,7 +1394,7 @@ mod tests {
     }
 
     #[rstest]
-    fn eq_distinguishes_states_computed_with_different_imposed_phases(ctx: Context) {
+    fn eq_different_imposed_phases(ctx: Context) {
         // Given
         let Context { pressure, water, .. } = ctx;
         let superheated_t = FluidInput::temperature(374.15);
@@ -1415,21 +1415,20 @@ mod tests {
     }
 
     #[rstest]
-    fn shared_reads_populate_cache_and_update_resets_outputs(ctx: Context) {
+    fn output_cache(ctx: Context) {
         // Given
-        let Context { pressure, water, .. } = ctx;
-        let mut sut = ctx.sut(water);
+        let Context { water, .. } = ctx;
+        let sut = ctx.sut(water);
         assert_eq!(sut.outputs.len(), 2);
         assert!(sut.trivial_outputs.is_empty());
 
         // When
-        let shared: &Fluid = &sut;
-        let initial_enthalpy = shared.enthalpy().unwrap();
-        let _ = shared.delta().unwrap();
-        let _ = shared.tau().unwrap();
-        let _ = shared.kinematic_viscosity().unwrap();
-        let _ = shared.specific_volume().unwrap();
-        let _ = shared.reducing_density().unwrap();
+        let _ = sut.enthalpy().unwrap();
+        let _ = sut.delta().unwrap();
+        let _ = sut.tau().unwrap();
+        let _ = sut.kinematic_viscosity().unwrap();
+        let _ = sut.specific_volume().unwrap();
+        let _ = sut.reducing_density().unwrap();
 
         // Then
         assert!(sut.outputs.contains_key(&FluidParam::HMass));
@@ -1439,6 +1438,17 @@ mod tests {
         assert!(sut.trivial_outputs.contains_key(&FluidTrivialParam::DMassCritical));
         assert!(sut.trivial_outputs.contains_key(&FluidTrivialParam::DMolarReducing));
         assert!(sut.trivial_outputs.contains_key(&FluidTrivialParam::MolarMass));
+    }
+
+    #[rstest]
+    fn update_output_cache(ctx: Context) {
+        // Given
+        let Context { pressure, water, .. } = ctx;
+        let mut sut = ctx.sut(water);
+        let initial_enthalpy = sut.enthalpy().unwrap();
+        let _ = sut.delta().unwrap();
+        let _ = sut.tau().unwrap();
+        let _ = sut.reducing_density().unwrap();
 
         // When
         sut.update(pressure, FluidInput::temperature(313.15)).unwrap();
@@ -1452,7 +1462,7 @@ mod tests {
     }
 
     #[rstest]
-    fn concurrent_shared_reads(ctx: Context) {
+    fn thread_safety(ctx: Context) {
         // Given
         const THREADS: usize = 8;
         let Context { water, .. } = ctx;

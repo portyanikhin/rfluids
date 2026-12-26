@@ -297,7 +297,7 @@ mod tests {
     }
 
     #[test]
-    fn access_types_deref_to_coolprop() {
+    fn access_deref() {
         // Given
         let lib = test_lib();
 
@@ -313,7 +313,7 @@ mod tests {
     }
 
     #[test]
-    fn poisoned_lock_is_recovered() {
+    fn poisoned_lock() {
         // Given
         let lib = test_lib();
 
@@ -339,7 +339,7 @@ mod tests {
     }
 
     #[test]
-    fn shared_access_allows_another_reader_and_blocks_a_writer() {
+    fn shared_access() {
         // Given
         let lib = test_lib();
         let _shared = lib.shared_access();
@@ -354,7 +354,7 @@ mod tests {
     }
 
     #[test]
-    fn exclusive_access_blocks_other_access() {
+    fn exclusive_access() {
         // Given
         let lib = test_lib();
         let _exclusive = lib.exclusive_access();
@@ -369,7 +369,7 @@ mod tests {
     }
 
     #[test]
-    fn unlocked_lib_allows_exclusive_access() {
+    fn exclusive_access_unlocked() {
         // Given
         let lib = test_lib();
 

@@ -568,24 +568,31 @@ mod tests {
     }
 
     #[rstest]
-    fn shared_reads_populate_cache_and_update_resets_outputs(ctx: Context) {
+    fn output_cache(ctx: Context) {
         // Given
-        let Context { pressure, relative_humidity, valid, .. } = ctx;
-        let mut sut = ctx.sut(valid);
+        let Context { valid, .. } = ctx;
+        let sut = ctx.sut(valid);
         assert_eq!(sut.outputs.len(), 3);
 
         // When
-        let shared: &HumidAir = &sut;
-        let initial_enthalpy = shared.enthalpy().unwrap();
-        let _ = shared.wet_bulb_temperature().unwrap();
-        let _ = shared.density().unwrap();
-        let _ = shared.density_da().unwrap();
+        let _ = sut.enthalpy().unwrap();
+        let _ = sut.wet_bulb_temperature().unwrap();
+        let _ = sut.density().unwrap();
+        let _ = sut.density_da().unwrap();
 
         // Then
         assert!(sut.outputs.contains_key(&HumidAirParam::Hha));
         assert!(sut.outputs.contains_key(&HumidAirParam::TWetBulb));
         assert!(sut.outputs.contains_key(&HumidAirParam::Vha));
         assert!(sut.outputs.contains_key(&HumidAirParam::Vda));
+    }
+
+    #[rstest]
+    fn update_output_cache(ctx: Context) {
+        // Given
+        let Context { pressure, relative_humidity, valid, .. } = ctx;
+        let mut sut = ctx.sut(valid);
+        let initial_enthalpy = sut.enthalpy().unwrap();
 
         // When
         sut.update(pressure, HumidAirInput::temperature(303.15), relative_humidity).unwrap();
@@ -597,7 +604,7 @@ mod tests {
     }
 
     #[rstest]
-    fn concurrent_shared_reads(ctx: Context) {
+    fn thread_safety(ctx: Context) {
         // Given
         const THREADS: usize = 8;
         let Context { valid, .. } = ctx;

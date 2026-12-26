@@ -6,7 +6,7 @@ use std::{
 use coolprop_sys::COOLPROP;
 
 #[test]
-fn concurrent_first_access_publishes_initialized_library() {
+fn concurrent_init() {
     // Given
     const THREADS: usize = 16;
     let barrier = Arc::new(Barrier::new(THREADS));

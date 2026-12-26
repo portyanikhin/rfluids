@@ -464,7 +464,7 @@ mod tests {
     }
 
     #[test]
-    fn set_config_ignores_stale_error() {
+    fn set_config_with_stale_error() {
         // Given
         let coolprop = COOLPROP.exclusive_access();
         let _previous_error = get_error(&coolprop);
