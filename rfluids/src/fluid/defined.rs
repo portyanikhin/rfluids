@@ -736,15 +736,18 @@ impl Fluid {
 
 impl Clone for Fluid {
     fn clone(&self) -> Self {
-        let inputs: (FluidInput, FluidInput) = self.update_request.unwrap().into();
+        let request = self.update_request.unwrap();
+        let inputs: (FluidInput, FluidInput) = request.into();
         let mut fluid = Fluid::builder()
             .substance(self.substance.clone())
             .with_backend(self.backend_variant)
             .build()
-            .unwrap()
-            .in_state(inputs.0, inputs.1)
             .unwrap();
-        if self.specified_phase != Phase::NotImposed {
+        if request.phase != Phase::NotImposed {
+            fluid = fluid.specify_phase(request.phase).unwrap();
+        }
+        let mut fluid = fluid.in_state(inputs.0, inputs.1).unwrap();
+        if self.specified_phase != request.phase {
             fluid.specify_phase(self.specified_phase).unwrap();
         }
         fluid.outputs = self.outputs.clone();

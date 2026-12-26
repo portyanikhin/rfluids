@@ -292,7 +292,7 @@ impl<S: StateVariant> Fluid<S> {
         input1: FluidInput,
         input2: FluidInput,
     ) -> StateResult<()> {
-        let request: FluidUpdateRequest = (input1, input2).try_into()?;
+        let request = FluidUpdateRequest::try_new(input1, input2, self.specified_phase)?;
         self.backend_mut().update(request.input_pair, request.value1, request.value2)?;
         let outputs = self.outputs.get_mut();
         outputs.clear();
