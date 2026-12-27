@@ -9,6 +9,23 @@ use crate::{
     substance::{BinaryMixError, CustomMixError},
 };
 
+/// Convenience [`Result`](std::result::Result) type alias defaulting the error type to [`Error`].
+///
+/// # Examples
+///
+/// ```
+/// use rfluids::prelude::*;
+///
+/// fn water_density(pressure: f64, temperature: f64) -> rfluids::Result<f64> {
+///     let water = Fluid::from(Pure::Water)
+///         .in_state(FluidInput::pressure(pressure), FluidInput::temperature(temperature))?;
+///     Ok(water.density()?)
+/// }
+///
+/// assert!(water_density(101_325.0, 293.15).is_ok());
+/// ```
+pub type Result<T, E = Error> = std::result::Result<T, E>;
+
 /// Superset of all possible errors that can occur in the library.
 #[derive(Clone, Debug, PartialEq, thiserror::Error)]
 #[non_exhaustive]
