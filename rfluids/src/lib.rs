@@ -165,7 +165,9 @@
 //! ```
 //!
 //! [`Fluid`](crate::fluid::Fluid) and [`HumidAir`](crate::humid_air::HumidAir)
-//! implement the [`PartialEq`] trait. Equality is checked by the thermodynamic state:
+//! implement the [`PartialEq`] trait. Equality compares configuration and normalized,
+//! order-independent state-defining inputs (not solved properties across different
+//! input combinations):
 //!
 //! ```
 //! use rfluids::prelude::*;
@@ -176,9 +178,9 @@
 //!     HumidAirInput::rel_humidity(0.5),
 //! )?;
 //! let mut second = HumidAir::new().in_state(
-//!     HumidAirInput::pressure(101_325.0),
 //!     HumidAirInput::temperature(293.15),
 //!     HumidAirInput::rel_humidity(0.5),
+//!     HumidAirInput::pressure(101_325.0),
 //! )?;
 //! assert_eq!(first, second);
 //!

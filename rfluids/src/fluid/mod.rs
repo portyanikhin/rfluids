@@ -61,6 +61,21 @@ pub type OutputResult<T> = Result<T, FluidOutputError>;
 /// For compute-heavy parallel workloads, prefer creating a separate [`Fluid`] instance per
 /// thread.
 ///
+/// # Equality
+///
+/// [`PartialEq`] compares configuration and normalized, order-independent state-defining inputs
+/// rather than evaluating and comparing thermodynamic properties:
+///
+/// - For `Fluid<Undefined>`, equality compares [`backend`](Self::backend),
+///   [`substance`](Self::substance), and [`specified_phase`](Self::specified_phase).
+/// - For `Fluid<Defined>`, equality additionally compares the canonical input pair, exact input
+///   values, and the phase hint active when the current state was computed.
+///
+/// Input order does not matter (`(P, T)` equals `(T, P)`), and cached outputs do not affect
+/// equality. However, physically equivalent states defined by different input pairs (such as
+/// `(P, T)` vs. `(P, H)`), different backends, different [`CustomMix`] fraction bases, or
+/// different [`specified_phase`](Self::specified_phase) hints are not considered equal.
+///
 /// # See Also
 ///
 /// - [Fluid Properties](https://coolprop.org/fluid_properties/index.html)
