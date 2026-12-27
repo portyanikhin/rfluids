@@ -44,6 +44,16 @@ pub type OutputResult<T> = Result<T, HumidAirOutputError>;
 /// accessed concurrently across threads. Both cached reads and uncached property calculations
 /// proceed in parallel without holding cache locks across `CoolProp` calls.
 ///
+/// # Equality
+///
+/// [`PartialEq`] compares the normalized, order-independent state-defining inputs and their exact
+/// values rather than evaluating and comparing thermodynamic properties. For example,
+/// [`HumidAirInput::altitude`](crate::io::HumidAirInput::altitude) is normalized to pressure and
+/// input order does not matter (`(P, T, R)` equals `(T, R, P)`), whereas physically equivalent
+/// states specified through different input combinations (such as `(P, T, R)` vs. `(P, T, W)`)
+/// are not considered equal. Cached outputs do not affect equality. All `HumidAir<Undefined>`
+/// instances are equal.
+///
 /// # See Also
 ///
 /// - [Humid Air Properties](https://coolprop.org/fluid_properties/HumidAir.html)

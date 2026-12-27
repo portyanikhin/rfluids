@@ -172,7 +172,8 @@ assert_relative_eq!(
 [`Fluid`](https://docs.rs/rfluids/latest/rfluids/fluid/struct.Fluid.html)
 and [`HumidAir`](https://docs.rs/rfluids/latest/rfluids/humid_air/struct.HumidAir.html)
 implement the [`PartialEq`](https://doc.rust-lang.org/nightly/core/cmp/trait.PartialEq.html) trait.
-Equality is checked by the thermodynamic state:
+Equality compares configuration and normalized, order-independent state-defining inputs
+(not solved properties across different input combinations):
 
 ```rust
 use rfluids::prelude::*;
@@ -183,9 +184,9 @@ let first = HumidAir::new().in_state(
     HumidAirInput::rel_humidity(0.5),
 )?;
 let mut second = HumidAir::new().in_state(
-    HumidAirInput::pressure(101_325.0),
     HumidAirInput::temperature(293.15),
     HumidAirInput::rel_humidity(0.5),
+    HumidAirInput::pressure(101_325.0),
 )?;
 assert_eq!(first, second);
 
