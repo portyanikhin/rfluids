@@ -13,9 +13,10 @@
 //! (e.g., with [`Undefined`] state variant it has only trivial properties available,
 //! but with [`Defined`] state variant it supports a full set of property calculations).
 //! The [`Fluid`] struct can be created from any [`Pure`], [`IncompPure`], or [`BinaryMix`] using
-//! the [`From`]/[`Into`] traits; and from any [`PredefinedMix`], [`CustomMix`], or [`Substance`]
-//! using the [`TryFrom`]/[`TryInto`] traits. This is due to the fact that predefined and custom
-//! mixtures can potentially be unsupported by `CoolProp`.
+//! the [`From`]/[`Into`] traits; and from any [`PredefinedMix`], [`CustomMix`], [`Substance`], or
+//! [`SubstanceWithBackend`] using the [`TryFrom`]/[`TryInto`] traits. This is due to the fact
+//! that predefined and custom mixtures, or custom backend combinations, can potentially be
+//! unsupported by `CoolProp`.
 //! For advanced control over backend selection, use [`Fluid::builder`].
 
 pub mod backend;
@@ -35,7 +36,9 @@ use crate::{
     io::{FluidParam, FluidTrivialParam, Phase},
     native::{AbstractState, CoolPropError},
     state_variant::{Defined, StateVariant, Undefined},
-    substance::{BinaryMix, CustomMix, IncompPure, PredefinedMix, Pure, Substance},
+    substance::{
+        BinaryMix, CustomMix, IncompPure, PredefinedMix, Pure, Substance, SubstanceWithBackend,
+    },
 };
 
 /// Result type for operations that could fail while updating fluid state.
@@ -258,6 +261,39 @@ impl TryFrom<CustomMix> for Fluid<Undefined> {
     }
 }
 
+impl TryFrom<SubstanceWithBackend> for Fluid<Undefined> {
+    type Error = FluidBuildError;
+
+    /// Tries to create and return a new [`Fluid`] instance with [`Undefined`] state variant
+    /// from [`SubstanceWithBackend`].
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`FluidBuildError`] for invalid backends or unsupported mixtures.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use rfluids::prelude::*;
+    ///
+    /// let if97_water = Substance::from(Pure::Water).into_with_backend(BaseBackend::If97);
+    /// let fluid = Fluid::try_from(if97_water)?;
+    /// assert_eq!(fluid.backend(), BaseBackend::If97.into());
+    ///
+    /// let invalid = Substance::from(Pure::R32).into_with_backend(BaseBackend::If97);
+    /// assert!(Fluid::try_from(invalid).is_err());
+    /// # Ok::<(), rfluids::Error>(())
+    /// ```
+    ///
+    /// # See Also
+    ///
+    /// - [`Fluid::builder`]
+    /// - [`SubstanceWithBackend`]
+    fn try_from(value: SubstanceWithBackend) -> Result<Self, Self::Error> {
+        Self::builder().substance(value.substance).with_backend(value.backend).build()
+    }
+}
+
 /// Error during building of the [`Fluid`].
 #[derive(Clone, Debug, Eq, PartialEq, thiserror::Error)]
 #[error("unable to build fluid: {0}")]
@@ -312,7 +348,7 @@ mod tests {
     use strum::IntoEnumIterator;
 
     use super::*;
-    use crate::substance::*;
+    use crate::{fluid::backend::BaseBackend, substance::*};
 
     assert_impl_all!(Fluid<Undefined>: Send, Sync);
     assert_impl_all!(Fluid: Send, Sync);
@@ -405,6 +441,31 @@ mod tests {
 
         // When
         let res = Fluid::try_from(unsupported_mix);
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[test]
+    fn try_from_substance_with_backend() {
+        // Given
+        let value = Substance::from(Pure::Water).into_with_backend(BaseBackend::If97);
+
+        // When
+        let sut = Fluid::try_from(value).unwrap();
+
+        // Then
+        assert_eq!(sut.substance(), &Substance::from(Pure::Water));
+        assert_eq!(sut.backend(), BaseBackend::If97.into());
+    }
+
+    #[test]
+    fn try_from_substance_with_invalid_backend() {
+        // Given
+        let value = Substance::from(Pure::R32).into_with_backend(BaseBackend::If97);
+
+        // When
+        let res = Fluid::try_from(value);
 
         // Then
         assert!(res.is_err());

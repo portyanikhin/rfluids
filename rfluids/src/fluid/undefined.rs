@@ -54,7 +54,8 @@ impl Fluid<Undefined> {
     ///   [`BinaryMix`](crate::substance::BinaryMix)
     /// - [`Fluid::try_from`] -- for creating [`Fluid`] from any
     ///   [`PredefinedMix`](crate::substance::PredefinedMix),
-    ///   [`CustomMix`](crate::substance::CustomMix), or [`Substance`]
+    ///   [`CustomMix`](crate::substance::CustomMix), [`Substance`], or
+    ///   [`SubstanceWithBackend`](crate::substance::SubstanceWithBackend)
     #[builder]
     pub fn new(
         /// Substance for which to calculate properties.
