@@ -1394,6 +1394,61 @@ mod tests {
     }
 
     #[rstest]
+    fn eq_invariant_input_order(ctx: Context) {
+        // Given
+        let Context { pressure, temperature, water, .. } = ctx;
+        let first = Fluid::from(water).in_state(pressure, temperature).unwrap();
+        let second = Fluid::from(water).in_state(temperature, pressure).unwrap();
+
+        // Then
+        assert_eq!(first, second);
+    }
+
+    #[rstest]
+    fn eq_cached_outputs(ctx: Context) {
+        // Given
+        let Context { water, .. } = ctx;
+        let first = ctx.sut(water);
+        let second = ctx.sut(water);
+
+        // When
+        let _ = first.enthalpy().unwrap();
+        let _ = first.critical_temperature().unwrap();
+
+        // Then
+        assert_ne!(first.outputs, second.outputs);
+        assert_ne!(first.trivial_outputs, second.trivial_outputs);
+        assert_eq!(first, second);
+    }
+
+    #[rstest]
+    fn eq_different_input_pairs(ctx: Context) {
+        // Given
+        let Context { pressure, water, .. } = ctx;
+        let first = ctx.sut(water);
+        let second = Fluid::from(water)
+            .in_state(pressure, FluidInput::enthalpy(first.enthalpy().unwrap()))
+            .unwrap();
+
+        // Then
+        assert_ne!(first, second);
+    }
+
+    #[rstest]
+    fn eq_different_specified_phases(ctx: Context) {
+        // Given
+        let Context { water, .. } = ctx;
+        let first = ctx.sut(water);
+        let mut second = ctx.sut(water);
+
+        // When
+        second.specify_phase(Phase::Gas).unwrap();
+
+        // Then
+        assert_ne!(first, second);
+    }
+
+    #[rstest]
     fn eq_different_imposed_phases(ctx: Context) {
         // Given
         let Context { pressure, water, .. } = ctx;
@@ -1412,6 +1467,17 @@ mod tests {
         assert_ne!(metastable_liquid, gas);
         assert_eq!(metastable_liquid.phase(), Phase::Liquid);
         assert_eq!(gas.phase(), Phase::Gas);
+    }
+
+    #[rstest]
+    fn eq_different_backends(ctx: Context) {
+        // Given
+        let Context { water, .. } = ctx;
+        let heos = ctx.sut((water, BaseBackend::Heos));
+        let if97 = ctx.sut((water, BaseBackend::If97));
+
+        // Then
+        assert_ne!(heos, if97);
     }
 
     #[rstest]
