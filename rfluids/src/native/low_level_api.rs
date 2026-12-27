@@ -383,6 +383,21 @@ impl AbstractState {
 impl TryFrom<&SubstanceWithBackend> for AbstractState {
     type Error = CoolPropError;
 
+    /// Tries to create and return a new [`AbstractState`] instance
+    /// from a borrowed [`SubstanceWithBackend`].
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`CoolPropError`] for invalid backends or unsupported mixtures.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use rfluids::prelude::*;
+    ///
+    /// let water = Substance::from(Pure::Water).into_with_backend(BaseBackend::If97);
+    /// assert!(AbstractState::try_from(&water).is_ok());
+    /// ```
     fn try_from(value: &SubstanceWithBackend) -> Result<Self> {
         let (component_names, fractions): (Cow<'static, str>, Option<Vec<f64>>) =
             match &value.substance {
@@ -412,6 +427,29 @@ impl TryFrom<&SubstanceWithBackend> for AbstractState {
     }
 }
 
+impl TryFrom<SubstanceWithBackend> for AbstractState {
+    type Error = CoolPropError;
+
+    /// Tries to create and return a new [`AbstractState`] instance
+    /// from an owned [`SubstanceWithBackend`].
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`CoolPropError`] for invalid backends or unsupported mixtures.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use rfluids::prelude::*;
+    ///
+    /// let water = Substance::from(Pure::Water).into_with_backend(BaseBackend::If97);
+    /// assert!(AbstractState::try_from(water).is_ok());
+    /// ```
+    fn try_from(value: SubstanceWithBackend) -> Result<Self> {
+        Self::try_from(&value)
+    }
+}
+
 impl Drop for AbstractState {
     fn drop(&mut self) {
         let mut err_buffer = ErrorBuffer::default();
@@ -435,7 +473,9 @@ mod tests {
 
     use super::*;
     use crate::{
+        fluid::backend::BaseBackend,
         io::{FluidInputPair, FluidParam, Phase},
+        substance::*,
         test::assert_relative_eq,
     };
 
@@ -882,5 +922,73 @@ mod tests {
 
         // Then
         assert_eq!(res, CoolPropError::Native("HandleError: could not free handle".into()));
+    }
+
+    #[rstest]
+    #[case(Substance::from(Pure::Water).into_with_default_backend())]
+    #[case(Substance::from(Pure::Water).into_with_backend(BaseBackend::If97))]
+    #[case(Substance::from(IncompPure::Water).into_with_default_backend())]
+    #[case(Substance::from(PredefinedMix::R444A).into_with_default_backend())]
+    #[case(
+        Substance::from(BinaryMixKind::MPG.with_fraction(0.4).unwrap()).into_with_default_backend()
+    )]
+    #[case(
+        Substance::from(
+            CustomMix::mass_based([(Pure::Water, 0.6), (Pure::Ethanol, 0.4)]).unwrap()
+        )
+        .into_with_default_backend()
+    )]
+    fn try_from_substance_with_backend(#[case] value: SubstanceWithBackend) {
+        // When
+        let res = AbstractState::try_from(value);
+
+        // Then
+        assert!(res.is_ok());
+    }
+
+    #[rstest]
+    #[case(Substance::from(Pure::Water).into_with_default_backend())]
+    #[case(Substance::from(Pure::Water).into_with_backend(BaseBackend::If97))]
+    #[case(Substance::from(IncompPure::Water).into_with_default_backend())]
+    #[case(Substance::from(PredefinedMix::R444A).into_with_default_backend())]
+    #[case(
+        Substance::from(BinaryMixKind::MPG.with_fraction(0.4).unwrap()).into_with_default_backend()
+    )]
+    #[case(
+        Substance::from(
+            CustomMix::mass_based([(Pure::Water, 0.6), (Pure::Ethanol, 0.4)]).unwrap()
+        )
+        .into_with_default_backend()
+    )]
+    fn try_from_substance_with_backend_ref(#[case] value: SubstanceWithBackend) {
+        // When
+        let res = AbstractState::try_from(&value);
+
+        // Then
+        assert!(res.is_ok());
+    }
+
+    #[test]
+    fn try_from_substance_with_invalid_backend() {
+        // Given
+        let value = Substance::from(Pure::R32).into_with_backend(BaseBackend::If97);
+
+        // When
+        let res = AbstractState::try_from(value);
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[test]
+    fn try_from_substance_with_invalid_backend_ref() {
+        // Given
+        let value = Substance::from(Pure::R32).into_with_backend(BaseBackend::If97);
+
+        // When
+        let res = AbstractState::try_from(&value);
+
+        // Then
+        assert!(res.is_err());
     }
 }
