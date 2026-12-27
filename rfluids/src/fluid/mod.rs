@@ -296,8 +296,12 @@ impl TryFrom<SubstanceWithBackend> for Fluid<Undefined> {
 
 /// Error during building of the [`Fluid`].
 #[derive(Clone, Debug, Eq, PartialEq, thiserror::Error)]
-#[error("unable to build fluid: {0}")]
-pub struct FluidBuildError(#[from] CoolPropError);
+#[non_exhaustive]
+pub enum FluidBuildError {
+    /// Failed to build the fluid.
+    #[error("unable to build fluid: {0}")]
+    BuildFailed(#[from] CoolPropError),
+}
 
 /// Error during specifying the phase for a [`Fluid`].
 #[derive(Clone, Debug, Eq, PartialEq, thiserror::Error)]
