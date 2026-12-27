@@ -23,7 +23,7 @@ use super::FluidParam;
 /// );
 /// assert_eq!(FluidInputPair::try_from((FluidParam::T, FluidParam::P)), Ok(FluidInputPair::PT));
 /// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum FluidInputPair {
     /// Mole-based vapor quality **\[dimensionless, from 0 to 1\]**, temperature **\[K\]**.
     QT = 1,
@@ -585,5 +585,23 @@ mod tests {
         // Then
         assert_eq!(err, FluidInputPairError(invalid.0, invalid.1));
         assert_eq!(err.to_string(), expected_msg);
+    }
+
+    #[test]
+    fn hash() {
+        use std::{collections::HashSet, hash::Hash};
+
+        use static_assertions::assert_impl_all;
+
+        assert_impl_all!(FluidInputPair: Hash);
+
+        // Given
+        let sut = [PT, PT, PQ];
+
+        // When
+        let res = HashSet::from(sut);
+
+        // Then
+        assert_eq!(res.len(), 2);
     }
 }

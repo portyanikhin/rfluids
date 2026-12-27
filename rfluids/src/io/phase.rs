@@ -38,10 +38,11 @@ use crate::ParseError;
 ///
 /// - [Imposing the Phase (Optional)](https://coolprop.org/coolprop/HighLevelAPI.html#imposing-the-phase-optional)
 #[derive(
-    Copy,
     Clone,
+    Copy,
     Debug,
     Eq,
+    Hash,
     PartialEq,
     strum_macros::AsRefStr,
     strum_macros::EnumString,
@@ -285,5 +286,23 @@ mod tests {
         // Then
         assert_eq!(err.target(), "Phase");
         assert_eq!(err.value(), invalid.to_string());
+    }
+
+    #[test]
+    fn hash() {
+        use std::{collections::HashSet, hash::Hash};
+
+        use static_assertions::assert_impl_all;
+
+        assert_impl_all!(Phase: Hash);
+
+        // Given
+        let sut = [Liquid, Liquid, Gas];
+
+        // When
+        let res = HashSet::from(sut);
+
+        // Then
+        assert_eq!(res.len(), 2);
     }
 }
