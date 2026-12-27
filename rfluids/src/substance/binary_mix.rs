@@ -28,6 +28,7 @@ use strum::EnumProperty;
     Copy,
     Debug,
     Eq,
+    Hash,
     PartialEq,
     strum_macros::AsRefStr,
     strum_macros::EnumProperty,
@@ -810,5 +811,23 @@ mod tests {
         // Then
         assert!(res1.is_err());
         assert!(res2.is_err());
+    }
+
+    #[test]
+    fn hash() {
+        use std::{collections::HashSet, hash::Hash};
+
+        use static_assertions::assert_impl_all;
+
+        assert_impl_all!(BinaryMixKind: Hash);
+
+        // Given
+        let sut = [MPG, MPG, MEG];
+
+        // When
+        let res = HashSet::from(sut);
+
+        // Then
+        assert_eq!(res.len(), 2);
     }
 }

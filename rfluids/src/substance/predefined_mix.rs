@@ -24,6 +24,7 @@
     Copy,
     Debug,
     Eq,
+    Hash,
     PartialEq,
     strum_macros::AsRefStr,
     strum_macros::EnumString,
@@ -966,5 +967,23 @@ mod tests {
         // Then
         assert!(res1.is_err());
         assert!(res2.is_err());
+    }
+
+    #[test]
+    fn hash() {
+        use std::{collections::HashSet, hash::Hash};
+
+        use static_assertions::assert_impl_all;
+
+        assert_impl_all!(PredefinedMix: Hash);
+
+        // Given
+        let sut = [R444A, R444A, Air];
+
+        // When
+        let res = HashSet::from(sut);
+
+        // Then
+        assert_eq!(res.len(), 2);
     }
 }
