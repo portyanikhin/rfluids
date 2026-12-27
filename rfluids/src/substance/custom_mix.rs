@@ -220,6 +220,7 @@ impl Display for CustomMix {
 
 /// Error during creation of [`CustomMix`].
 #[derive(Clone, Debug, Eq, PartialEq, thiserror::Error)]
+#[non_exhaustive]
 pub enum CustomMixError {
     /// The specified components are not enough.
     #[error("at least 2 unique components must be provided")]

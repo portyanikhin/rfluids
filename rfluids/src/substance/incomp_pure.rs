@@ -38,6 +38,7 @@
     parse_err_fn = crate::ParseError::new::<Self>
 )]
 #[cfg_attr(test, derive(strum_macros::EnumIter))]
+#[non_exhaustive]
 pub enum IncompPure {
     /// Acetone, _liquid phase at 10 bar_.
     ///

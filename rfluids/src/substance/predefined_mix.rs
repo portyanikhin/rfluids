@@ -38,6 +38,7 @@
     parse_err_fn = crate::ParseError::new::<Self>
 )]
 #[cfg_attr(test, derive(strum_macros::EnumIter))]
+#[non_exhaustive]
 pub enum PredefinedMix {
     /// Air mixture.
     #[strum(to_string = "Air.mix", serialize = "Air")]

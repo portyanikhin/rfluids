@@ -37,6 +37,7 @@
     parse_err_ty = crate::ParseError,
     parse_err_fn = crate::ParseError::new::<Self>
 )]
+#[non_exhaustive]
 pub enum SubstanceParam {
     /// Name.
     #[strum(to_string = "name")]
