@@ -17,7 +17,8 @@ macro_rules! declare_config {
         /// This configuration mirrors the configuration options available in `CoolProp`.
         /// Each field corresponds directly to a `CoolProp` configuration parameter and
         /// is synchronized with the underlying `CoolProp` library when
-        /// [`config::update`](crate::config::update) is called.
+        /// [`config::set`](crate::config::set) or [`config::update`](crate::config::update)
+        /// is called.
         ///
         /// # [`serde`](https://crates.io/crates/serde) Support
         ///
@@ -27,8 +28,9 @@ macro_rules! declare_config {
         /// # Thread Safety
         ///
         /// The configuration is stored in a global state protected by an
-        /// [`RwLock`](std::sync::RwLock). Use [`config::read`](crate::config::read) to get
-        /// the current configuration and [`config::update`](crate::config::update) to modify it.
+        /// [`RwLock`](std::sync::RwLock). Use [`config::get`](crate::config::get) to inspect
+        /// the current configuration, [`config::set`](crate::config::set) to replace it, and
+        /// [`config::update`](crate::config::update) to modify selected fields in place.
         #[derive(Clone, Debug, PartialEq, bon::Builder)]
         #[builder(on(PathBuf, into))]
         #[non_exhaustive]
@@ -59,6 +61,7 @@ macro_rules! declare_config {
             }
 
             fn apply(&mut self, new: Self, force: bool) -> Result<(), crate::config::ConfigError> {
+                new.validate()?;
                 $(
                     if force || self.$custom_field != new.$custom_field {
                         $custom_setter(new.$custom_field);

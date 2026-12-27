@@ -51,19 +51,20 @@ fn new_cfg() -> Config {
 }
 
 #[rstest]
-fn config_management(new_cfg: Config) {
+fn set(new_cfg: Config) {
     let _guard = CONFIG_TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    config::reset();
 
     // When
-    let cfg = config::read();
+    let cfg = config::get();
 
     // Then
     assert_eq!(CoolProp::get_debug_level(), 0);
     assert_eq!(cfg, Config::default());
 
     // When
-    config::update(new_cfg.clone()).unwrap();
-    let cfg = config::read();
+    config::set(new_cfg.clone()).unwrap();
+    let cfg = config::get();
 
     // Then
     assert_eq!(CoolProp::get_debug_level(), 10);
@@ -71,29 +72,56 @@ fn config_management(new_cfg: Config) {
 
     // When
     config::reset();
-    let cfg = config::read();
+    let cfg = config::get();
 
     // Then
     assert_eq!(CoolProp::get_debug_level(), 0);
     assert_eq!(cfg, Config::default());
 }
 
-#[rstest]
-fn update_non_finite_float(#[values(f64::NAN, f64::INFINITY, f64::NEG_INFINITY)] value: f64) {
+#[test]
+fn set_full_replacement() {
     let _guard = CONFIG_TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    config::reset();
 
     // Given
-    let before = config::read();
+    let initial = Config::builder()
+        .enable_superancillaries(false)
+        .alt_tables_path("path/to/tables")
+        .list_punctuation(';')
+        .build();
+    config::set(initial).unwrap();
+
+    // When
+    config::set(Config::builder().debug_level(5).build()).unwrap();
+    let cfg = config::get();
+
+    // Then
+    assert_eq!(cfg.debug_level, 5);
+    assert_eq!(CoolProp::get_debug_level(), 5);
+    assert!(cfg.enable_superancillaries);
+    assert_eq!(cfg.alt_tables_path, None);
+    assert_eq!(cfg.list_punctuation, ',');
+    config::reset();
+}
+
+#[rstest]
+fn set_non_finite_float(#[values(f64::NAN, f64::INFINITY, f64::NEG_INFINITY)] value: f64) {
+    let _guard = CONFIG_TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    config::reset();
+
+    // Given
+    let before = config::get();
     let before_debug = CoolProp::get_debug_level();
     let invalid =
         Config::builder().debug_level(10).enable_superancillaries(false).ru_codata(value).build();
 
     // When
-    let res = config::update(invalid);
+    let res = config::set(invalid);
 
     // Then
     assert_eq!(res, Err(ConfigError::NonFiniteValue { key: ConfigKey::RUCodata }));
-    assert_eq!(config::read(), before);
+    assert_eq!(config::get(), before);
     assert_eq!(CoolProp::get_debug_level(), before_debug);
 }
 
@@ -114,28 +142,30 @@ fn update_non_finite_float(#[values(f64::NAN, f64::INFINITY, f64::NEG_INFINITY)]
         .list_punctuation('\0')
         .build()
 )]
-fn update_interior_nul_char(#[case] key: ConfigKey, #[case] invalid: Config) {
+fn set_interior_nul_char(#[case] key: ConfigKey, #[case] invalid: Config) {
     let _guard = CONFIG_TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    config::reset();
 
     // Given
-    let before = config::read();
+    let before = config::get();
     let before_debug = CoolProp::get_debug_level();
 
     // When
-    let res = config::update(invalid);
+    let res = config::set(invalid);
 
     // Then
     assert_eq!(res, Err(ConfigError::InteriorNul { key, pos: 0 }));
-    assert_eq!(config::read(), before);
+    assert_eq!(config::get(), before);
     assert_eq!(CoolProp::get_debug_level(), before_debug);
 }
 
 #[rstest]
-fn update_interior_nul_path(new_cfg: Config) {
+fn set_interior_nul_path(new_cfg: Config) {
     let _guard = CONFIG_TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    config::reset();
 
     // Given
-    let before = config::read();
+    let before = config::get();
     let before_debug = CoolProp::get_debug_level();
     let invalid = Config::builder()
         .debug_level(10)
@@ -144,18 +174,113 @@ fn update_interior_nul_path(new_cfg: Config) {
         .build();
 
     // When
-    let res = config::update(invalid);
+    let res = config::set(invalid);
 
     // Then
     assert_eq!(res, Err(ConfigError::InteriorNul { key: ConfigKey::AltTablesPath, pos: 3 }));
-    assert_eq!(config::read(), before);
+    assert_eq!(config::get(), before);
     assert_eq!(CoolProp::get_debug_level(), before_debug);
 
-    // Subsequent valid updates and reset still succeed
-    config::update(new_cfg.clone()).unwrap();
-    assert_eq!(config::read(), new_cfg);
+    // Subsequent valid set and reset still succeed
+    config::set(new_cfg.clone()).unwrap();
+    assert_eq!(config::get(), new_cfg);
     config::reset();
-    assert_eq!(config::read(), Config::default());
+    assert_eq!(config::get(), Config::default());
+}
+
+#[test]
+fn update() {
+    let _guard = CONFIG_TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    config::reset();
+
+    // Given
+    let initial =
+        Config::builder().enable_superancillaries(false).alt_tables_path("path/to/tables").build();
+    config::set(initial).unwrap();
+
+    // When
+    config::update(|cfg| {
+        cfg.debug_level = 5;
+        cfg.list_punctuation = ';';
+    })
+    .unwrap();
+    let cfg = config::get();
+
+    // Then
+    assert!(!cfg.enable_superancillaries);
+    assert_eq!(cfg.alt_tables_path, Some(PathBuf::from("path/to/tables")));
+    assert_eq!(cfg.debug_level, 5);
+    assert_eq!(CoolProp::get_debug_level(), 5);
+    assert_eq!(cfg.list_punctuation, ';');
+    config::reset();
+}
+
+#[rstest]
+fn update_non_finite_float(#[values(f64::NAN, f64::INFINITY, f64::NEG_INFINITY)] value: f64) {
+    let _guard = CONFIG_TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    config::reset();
+
+    // Given
+    let before = config::get();
+    let before_debug = CoolProp::get_debug_level();
+
+    // When
+    let res = config::update(|cfg| {
+        cfg.debug_level = 10;
+        cfg.enable_superancillaries = false;
+        cfg.ru_codata = value;
+    });
+
+    // Then
+    assert_eq!(res, Err(ConfigError::NonFiniteValue { key: ConfigKey::RUCodata }));
+    assert_eq!(config::get(), before);
+    assert_eq!(CoolProp::get_debug_level(), before_debug);
+}
+
+#[rstest]
+#[case(ConfigKey::FloatPunctuation, |cfg: &mut Config| cfg.float_punctuation = '\0')]
+#[case(ConfigKey::ListPunctuation, |cfg: &mut Config| cfg.list_punctuation = '\0')]
+fn update_interior_nul_char(#[case] key: ConfigKey, #[case] mutate: fn(&mut Config)) {
+    let _guard = CONFIG_TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    config::reset();
+
+    // Given
+    let before = config::get();
+    let before_debug = CoolProp::get_debug_level();
+
+    // When
+    let res = config::update(|cfg| {
+        cfg.debug_level = 10;
+        cfg.enable_superancillaries = false;
+        mutate(cfg);
+    });
+
+    // Then
+    assert_eq!(res, Err(ConfigError::InteriorNul { key, pos: 0 }));
+    assert_eq!(config::get(), before);
+    assert_eq!(CoolProp::get_debug_level(), before_debug);
+}
+
+#[test]
+fn update_interior_nul_path() {
+    let _guard = CONFIG_TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    config::reset();
+
+    // Given
+    let before = config::get();
+    let before_debug = CoolProp::get_debug_level();
+
+    // When
+    let res = config::update(|cfg| {
+        cfg.debug_level = 10;
+        cfg.enable_superancillaries = false;
+        cfg.alt_tables_path = Some(PathBuf::from("foo\0bar"));
+    });
+
+    // Then
+    assert_eq!(res, Err(ConfigError::InteriorNul { key: ConfigKey::AltTablesPath, pos: 3 }));
+    assert_eq!(config::get(), before);
+    assert_eq!(CoolProp::get_debug_level(), before_debug);
 }
 
 #[rstest]
@@ -169,13 +294,13 @@ fn native_set_config_bool(#[case] key: impl AsRef<str>) {
     CoolProp::set_config(key, false).unwrap();
 
     // Then
-    assert!(!config::read().enable_superancillaries);
+    assert!(!config::get().enable_superancillaries);
 
     // When
     config::reset();
 
     // Then
-    assert!(config::read().enable_superancillaries);
+    assert!(config::get().enable_superancillaries);
 }
 
 #[rstest]
@@ -189,13 +314,13 @@ fn native_set_config_float(#[case] key: impl AsRef<str>) {
     CoolProp::set_config(key, 42.0).unwrap();
 
     // Then
-    assert_eq!(config::read().max_table_dir_size_in_gb, 42.0);
+    assert_eq!(config::get().max_table_dir_size_in_gb, 42.0);
 
     // When
     config::reset();
 
     // Then
-    assert_eq!(config::read().max_table_dir_size_in_gb, Config::default().max_table_dir_size_in_gb);
+    assert_eq!(config::get().max_table_dir_size_in_gb, Config::default().max_table_dir_size_in_gb);
 }
 
 #[rstest]
@@ -209,13 +334,13 @@ fn native_set_config_char(#[case] key: impl AsRef<str>) {
     CoolProp::set_config(key, ';').unwrap();
 
     // Then
-    assert_eq!(config::read().list_punctuation, ';');
+    assert_eq!(config::get().list_punctuation, ';');
 
     // When
     config::reset();
 
     // Then
-    assert_eq!(config::read().list_punctuation, ',');
+    assert_eq!(config::get().list_punctuation, ',');
 }
 
 #[rstest]
@@ -229,13 +354,13 @@ fn native_set_config_option_path(#[case] key: impl AsRef<str> + Clone) {
     CoolProp::set_config(key.clone(), Path::new("path/to/tables")).unwrap();
 
     // Then
-    assert_eq!(config::read().alt_tables_path, Some(PathBuf::from("path/to/tables")));
+    assert_eq!(config::get().alt_tables_path, Some(PathBuf::from("path/to/tables")));
 
     // When
     CoolProp::set_config(key, Option::<&Path>::None).unwrap();
 
     // Then
-    assert_eq!(config::read().alt_tables_path, None);
+    assert_eq!(config::get().alt_tables_path, None);
 }
 
 #[rstest]
@@ -247,13 +372,13 @@ fn native_set_config_unmatched_key(#[case] key: &str) {
     config::reset();
 
     // Given
-    let before = config::read();
+    let before = config::get();
 
     // When
     CoolProp::set_config(key, false).unwrap();
 
     // Then
-    assert_eq!(config::read(), before);
+    assert_eq!(config::get(), before);
 }
 
 #[test]
@@ -262,14 +387,14 @@ fn native_set_config_invalid_value() {
     config::reset();
 
     // Given
-    let before = config::read();
+    let before = config::get();
 
     // When
     let res = CoolProp::set_config(ConfigKey::DontCheckPropLimits, 'y');
 
     // Then
     assert!(res.is_err());
-    assert_eq!(config::read(), before);
+    assert_eq!(config::get(), before);
 }
 
 #[rstest]
@@ -284,14 +409,14 @@ fn native_set_debug_level(#[case] input: u8, #[case] expected: u8) {
 
     // Then
     assert_eq!(CoolProp::get_debug_level(), expected);
-    assert_eq!(config::read().debug_level, expected);
+    assert_eq!(config::get().debug_level, expected);
 
     // When
     config::reset();
 
     // Then
     assert_eq!(CoolProp::get_debug_level(), 0);
-    assert_eq!(config::read().debug_level, 0);
+    assert_eq!(config::get().debug_level, 0);
 }
 
 #[test]
