@@ -11,6 +11,6 @@ pub use crate::{
     state_variant::*,
     substance::{
         BinaryMix, BinaryMixKind, CustomMix, CustomMixKind, IncompPure, PredefinedMix, Pure,
-        Substance,
+        Substance, SubstanceWithBackend,
     },
 };
