@@ -1,5 +1,7 @@
 use super::{Backend, BaseBackend};
-use crate::substance::{BinaryMixKind, CustomMix, IncompPure, PredefinedMix, Pure, Substance};
+use crate::substance::{
+    BinaryMix, BinaryMixKind, CustomMix, IncompPure, PredefinedMix, Pure, Substance,
+};
 
 /// Default `CoolProp` backend for a [`Substance`].
 pub trait DefaultBackend {
@@ -19,7 +21,10 @@ pub trait DefaultBackend {
     /// let r444a = PredefinedMix::R444A;
     /// assert_eq!(r444a.default_backend().name(), "HEOS");
     ///
-    /// let propylene_glycol = BinaryMixKind::MPG;
+    /// let propylene_glycol_kind = BinaryMixKind::MPG;
+    /// assert_eq!(propylene_glycol_kind.default_backend().name(), "INCOMP");
+    ///
+    /// let propylene_glycol = BinaryMixKind::MPG.with_fraction(0.4)?;
     /// assert_eq!(propylene_glycol.default_backend().name(), "INCOMP");
     ///
     /// let custom_mix = CustomMix::mass_based([(Pure::Water, 0.6), (Pure::Ethanol, 0.4)])?;
@@ -35,7 +40,7 @@ impl DefaultBackend for Substance {
             Substance::Pure(pure) => pure.default_backend(),
             Substance::IncompPure(incomp_pure) => incomp_pure.default_backend(),
             Substance::PredefinedMix(predefined_mix) => predefined_mix.default_backend(),
-            Substance::BinaryMix(binary_mix) => binary_mix.kind().default_backend(),
+            Substance::BinaryMix(binary_mix) => binary_mix.default_backend(),
             Substance::CustomMix(mix) => mix.default_backend(),
         }
     }
@@ -62,6 +67,12 @@ impl DefaultBackend for PredefinedMix {
 impl DefaultBackend for BinaryMixKind {
     fn default_backend(&self) -> Backend {
         BaseBackend::Incomp.into()
+    }
+}
+
+impl DefaultBackend for BinaryMix {
+    fn default_backend(&self) -> Backend {
+        self.kind().default_backend()
     }
 }
 
@@ -137,6 +148,21 @@ mod tests {
         for substance in BinaryMixKind::iter() {
             // When
             let res = substance.default_backend();
+
+            // Then
+            assert_eq!(res, BaseBackend::Incomp.into());
+        }
+    }
+
+    #[test]
+    fn binary_mix() {
+        for kind in BinaryMixKind::iter() {
+            // Given
+            let sut =
+                kind.with_fraction(kind.min_fraction().midpoint(kind.max_fraction())).unwrap();
+
+            // When
+            let res = sut.default_backend();
 
             // Then
             assert_eq!(res, BaseBackend::Incomp.into());
