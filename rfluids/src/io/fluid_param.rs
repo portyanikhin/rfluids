@@ -71,6 +71,7 @@ use crate::ParseError;
     parse_err_fn = crate::ParseError::new::<Self>
 )]
 #[repr(u8)]
+#[non_exhaustive]
 pub enum FluidParam {
     /// Temperature **\[K\]**.
     #[strum(to_string = "T")]
@@ -387,6 +388,7 @@ impl TryFrom<f64> for FluidParam {
     parse_err_fn = crate::ParseError::new::<Self>
 )]
 #[repr(u8)]
+#[non_exhaustive]
 pub enum FluidTrivialParam {
     /// Molar gas constant **\[J/mol/K\]**.
     #[strum(to_string = "gas_constant")]

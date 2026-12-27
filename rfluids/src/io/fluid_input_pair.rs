@@ -24,6 +24,7 @@ use super::FluidParam;
 /// assert_eq!(FluidInputPair::try_from((FluidParam::T, FluidParam::P)), Ok(FluidInputPair::PT));
 /// ```
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+#[non_exhaustive]
 pub enum FluidInputPair {
     /// Mole-based vapor quality **\[dimensionless, from 0 to 1\]**, temperature **\[K\]**.
     QT = 1,

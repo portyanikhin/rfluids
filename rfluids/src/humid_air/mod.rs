@@ -66,6 +66,7 @@ pub struct HumidAir<S: StateVariant = Defined> {
 
 /// Error during [`HumidAir::update`] or [`HumidAir::in_state`].
 #[derive(Clone, Debug, Eq, PartialEq, thiserror::Error)]
+#[non_exhaustive]
 pub enum HumidAirStateError {
     /// Specified inputs are invalid.
     #[error("specified inputs (`{0:?}`, `{1:?}`, `{2:?}`) are invalid")]
@@ -78,6 +79,7 @@ pub enum HumidAirStateError {
 
 /// Error during calculation of the [`HumidAir`] output parameter value.
 #[derive(Clone, Debug, Eq, PartialEq, thiserror::Error)]
+#[non_exhaustive]
 pub enum HumidAirOutputError {
     /// Specified output parameter is not available.
     #[error("specified output parameter `{0:?}` is not available")]

@@ -265,6 +265,7 @@ pub struct FluidBuildError(#[from] CoolPropError);
 
 /// Error during specifying the phase for a [`Fluid`].
 #[derive(Clone, Debug, Eq, PartialEq, thiserror::Error)]
+#[non_exhaustive]
 pub enum FluidPhaseError {
     /// Failed to specify the phase.
     #[error("failed to specify the fluid phase: {0}")]
@@ -273,6 +274,7 @@ pub enum FluidPhaseError {
 
 /// Error during [`Fluid::update`] or [`Fluid::in_state`].
 #[derive(Clone, Debug, Eq, PartialEq, thiserror::Error)]
+#[non_exhaustive]
 pub enum FluidStateError {
     /// Specified inputs are invalid.
     #[error("specified inputs (`{0:?}`, `{1:?}`) are invalid")]
@@ -289,6 +291,7 @@ pub enum FluidStateError {
 
 /// Error during calculation of the [`Fluid`] output parameter value.
 #[derive(Clone, Debug, Eq, PartialEq, thiserror::Error)]
+#[non_exhaustive]
 pub enum FluidOutputError {
     /// Specified trivial output parameter is not available.
     #[error("specified trivial output parameter `{0:?}` is not available")]

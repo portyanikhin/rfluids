@@ -45,6 +45,7 @@ use std::path::{Path, PathBuf};
     parse_err_ty = crate::ParseError,
     parse_err_fn = crate::ParseError::new::<Self>
 )]
+#[non_exhaustive]
 pub enum ConfigKey {
     /// If `true`, evaluation of the stability of critical point will be skipped and point will be
     /// assumed to be stable.
@@ -333,6 +334,7 @@ pub enum ConfigKey {
 /// - [`CoolProp` Configuration](https://coolprop.org/coolprop/Configuration.html)
 /// - [`CoolProp::set_config`](crate::native::CoolProp::set_config)
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub enum ConfigValue<'a> {
     /// Boolean.
     Bool(bool),

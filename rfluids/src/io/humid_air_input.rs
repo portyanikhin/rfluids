@@ -136,6 +136,7 @@ impl HumidAirInput {
 
 /// Error during [`HumidAirInput::altitude`].
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
+#[non_exhaustive]
 pub enum AltitudeError {
     /// Altitude value is out of possible range.
     #[error("altitude value `{0:?} m` is out of possible range [-5 000; 10 000] m")]
