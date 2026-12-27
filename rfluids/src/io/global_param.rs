@@ -28,7 +28,6 @@
     strum_macros::AsRefStr,
     strum_macros::Display,
     strum_macros::EnumString,
-    strum_macros::FromRepr,
     strum_macros::IntoStaticStr,
 )]
 #[strum(
