@@ -32,6 +32,7 @@
 /// use rfluids::prelude::*;
 ///
 /// assert_eq!(TabularMethod::Ttse.as_ref(), "TTSE");
+/// assert_eq!(TabularMethod::Ttse.to_string(), "TTSE");
 /// assert_eq!(TabularMethod::from_str("TTSE"), Ok(TabularMethod::Ttse));
 /// assert_eq!(TabularMethod::try_from("ttse"), Ok(TabularMethod::Ttse));
 /// ```
@@ -47,6 +48,7 @@
     Hash,
     PartialEq,
     strum_macros::AsRefStr,
+    strum_macros::Display,
     strum_macros::EnumString,
     strum_macros::IntoStaticStr,
 )]
@@ -114,10 +116,12 @@ mod tests {
         // When
         let str = sut.as_ref();
         let static_str: &'static str = sut.into();
+        let display = sut.to_string();
 
         // Then
         assert_eq!(str, expected);
         assert_eq!(static_str, expected);
+        assert_eq!(display, expected);
     }
 
     #[rstest]

@@ -1,6 +1,9 @@
 // cSpell:disable
 
-use std::str::FromStr;
+use std::{
+    fmt::{Display, Formatter},
+    str::FromStr,
+};
 
 use strum::EnumProperty;
 
@@ -16,6 +19,7 @@ use strum::EnumProperty;
 /// use rfluids::prelude::*;
 ///
 /// assert_eq!(BinaryMixKind::MPG.as_ref(), "MPG");
+/// assert_eq!(BinaryMixKind::MPG.to_string(), "MPG");
 /// assert_eq!(BinaryMixKind::from_str("MPG"), Ok(BinaryMixKind::MPG));
 /// assert_eq!(BinaryMixKind::try_from("MPG"), Ok(BinaryMixKind::MPG));
 /// ```
@@ -31,6 +35,7 @@ use strum::EnumProperty;
     Hash,
     PartialEq,
     strum_macros::AsRefStr,
+    strum_macros::Display,
     strum_macros::EnumProperty,
     strum_macros::EnumString,
     strum_macros::IntoStaticStr,
@@ -543,6 +548,12 @@ impl BinaryMix {
     }
 }
 
+impl Display for BinaryMix {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}[{}]", self.kind, self.fraction)
+    }
+}
+
 /// Error during creation of [`BinaryMix`].
 #[derive(Clone, Debug, PartialEq, thiserror::Error)]
 pub enum BinaryMixError {
@@ -735,10 +746,12 @@ mod tests {
         // When
         let str = sut.as_ref();
         let static_str: &'static str = sut.into();
+        let display = sut.to_string();
 
         // Then
         assert_eq!(str, expected);
         assert_eq!(static_str, expected);
+        assert_eq!(display, expected);
     }
 
     #[rstest]
@@ -829,5 +842,17 @@ mod tests {
 
         // Then
         assert_eq!(res.len(), 2);
+    }
+
+    #[test]
+    fn display() {
+        // Given
+        let sut = MPG.with_fraction(0.4).unwrap();
+
+        // When
+        let res = sut.to_string();
+
+        // Then
+        assert_eq!(res, "MPG[0.4]");
     }
 }

@@ -34,7 +34,10 @@ mod predefined_mix;
 mod pure;
 mod with_backend;
 
-use std::borrow::Cow;
+use std::{
+    borrow::Cow,
+    fmt::{Display, Formatter},
+};
 
 pub use binary_mix::*;
 pub use custom_mix::*;
@@ -203,23 +206,8 @@ impl Substance {
             Substance::Pure(pure) => Cow::Borrowed(pure.into()),
             Substance::IncompPure(incomp_pure) => Cow::Borrowed(incomp_pure.into()),
             Substance::PredefinedMix(predefined_mix) => Cow::Borrowed(predefined_mix.into()),
-            Substance::BinaryMix(binary_mix) => {
-                let name = format!("{}[{}]", binary_mix.kind().as_ref(), binary_mix.fraction());
-                Cow::Owned(name)
-            }
-            Substance::CustomMix(custom_mix) => {
-                let mix = custom_mix.clone().into_mole_based();
-                let mut components: Vec<_> = mix.components().iter().collect();
-                components.sort_by(|left, right| {
-                    right.1.total_cmp(left.1).then_with(|| left.0.as_ref().cmp(right.0.as_ref()))
-                });
-                let name = components
-                    .into_iter()
-                    .map(|(substance, fraction)| format!("{}[{}]", substance.as_ref(), fraction))
-                    .collect::<Vec<_>>()
-                    .join("&");
-                Cow::Owned(name)
-            }
+            Substance::BinaryMix(binary_mix) => Cow::Owned(binary_mix.to_string()),
+            Substance::CustomMix(custom_mix) => Cow::Owned(custom_mix.to_string()),
         }
     }
 
@@ -268,14 +256,10 @@ impl Substance {
         match self {
             Substance::BinaryMix(binary_mix) => Cow::Borrowed(binary_mix.kind().into()),
             Substance::CustomMix(custom_mix) => {
-                let mix = custom_mix.clone().into_mole_based();
-                let mut components: Vec<_> = mix.components().iter().collect();
-                components.sort_by(|left, right| {
-                    right.1.total_cmp(left.1).then_with(|| left.0.as_ref().cmp(right.0.as_ref()))
-                });
-                let name = components
+                let name = custom_mix
+                    .sorted_mole_components()
                     .into_iter()
-                    .map(|component| component.0.as_ref())
+                    .map(|(pure, _)| <&str>::from(pure))
                     .collect::<Vec<_>>()
                     .join("&");
                 Cow::Owned(name)
@@ -509,6 +493,12 @@ impl Substance {
     }
 }
 
+impl Display for Substance {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.name())
+    }
+}
+
 impl From<Pure> for Substance {
     fn from(value: Pure) -> Self {
         Self::Pure(value)
@@ -627,6 +617,26 @@ mod tests {
 
         // When
         let res = sut.name();
+
+        // Then
+        assert_eq!(res, expected);
+    }
+
+    #[rstest]
+    #[case(Pure::Water, "Water")]
+    #[case(IncompPure::Water, "Water")]
+    #[case(PredefinedMix::R444A, "R444A.mix")]
+    #[case(BinaryMixKind::MPG.with_fraction(0.4).unwrap(), "MPG[0.4]")]
+    #[case(
+        CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(),
+        "Water[0.8]&Ethanol[0.2]"
+    )]
+    fn display(#[case] sut: impl Into<Substance>, #[case] expected: &str) {
+        // Given
+        let sut: Substance = sut.into();
+
+        // When
+        let res = sut.to_string();
 
         // Then
         assert_eq!(res, expected);

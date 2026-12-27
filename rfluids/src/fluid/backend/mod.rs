@@ -33,7 +33,10 @@ mod base;
 mod default;
 mod tabular;
 
-use std::borrow::Cow;
+use std::{
+    borrow::Cow,
+    fmt::{Display, Formatter},
+};
 
 pub use base::*;
 pub use default::*;
@@ -105,10 +108,14 @@ impl Backend {
     pub fn name(&self) -> Cow<'static, str> {
         match self {
             Backend::Base(base) => Cow::Borrowed(base.into()),
-            Backend::Tabular { method, base } => {
-                Cow::Owned(format!("{}&{}", method.as_ref(), base.as_ref()))
-            }
+            Backend::Tabular { method, base } => Cow::Owned(format!("{method}&{base}")),
         }
+    }
+}
+
+impl Display for Backend {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.name())
     }
 }
 
@@ -162,5 +169,22 @@ mod tests {
         // Then
         assert_eq!(res, expected);
         assert_eq!(matches!(res, Cow::Owned(_)), is_owned);
+    }
+
+    #[rstest]
+    #[case(Heos, "HEOS")]
+    #[case(If97, "IF97")]
+    #[case(Heos.with(Ttse), "TTSE&HEOS")]
+    #[case(Refprop.with(Bicubic), "BICUBIC&REFPROP")]
+    #[case(Heos.with(SvdSbtl), "SVDSBTL&HEOS")]
+    fn display(#[case] sut: impl Into<Backend>, #[case] expected: &str) {
+        // Given
+        let sut = sut.into();
+
+        // When
+        let res = sut.to_string();
+
+        // Then
+        assert_eq!(res, expected);
     }
 }
