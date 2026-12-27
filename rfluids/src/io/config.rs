@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 /// use rfluids::prelude::*;
 ///
 /// assert_eq!(ConfigKey::EnableSuperancillaries.as_ref(), "ENABLE_SUPERANCILLARIES");
+/// assert_eq!(ConfigKey::EnableSuperancillaries.to_string(), "ENABLE_SUPERANCILLARIES");
 /// assert_eq!(
 ///     ConfigKey::from_str("ENABLE_SUPERANCILLARIES"),
 ///     Ok(ConfigKey::EnableSuperancillaries)
@@ -35,6 +36,7 @@ use std::path::{Path, PathBuf};
     Hash,
     PartialEq,
     strum_macros::AsRefStr,
+    strum_macros::Display,
     strum_macros::EnumString,
     strum_macros::FromRepr,
     strum_macros::IntoStaticStr,
@@ -461,10 +463,12 @@ mod tests {
             // When
             let str = sut.as_ref();
             let static_str: &'static str = sut.into();
+            let display = sut.to_string();
 
             // Then
             assert_eq!(str, expected);
             assert_eq!(static_str, expected);
+            assert_eq!(display, expected);
         }
 
         #[rstest]

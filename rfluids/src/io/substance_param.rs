@@ -10,6 +10,7 @@
 /// use rfluids::prelude::*;
 ///
 /// assert_eq!(SubstanceParam::Aliases.as_ref(), "aliases");
+/// assert_eq!(SubstanceParam::Aliases.to_string(), "aliases");
 /// assert_eq!(SubstanceParam::from_str("aliases"), Ok(SubstanceParam::Aliases));
 /// assert_eq!(SubstanceParam::try_from("ALIASES"), Ok(SubstanceParam::Aliases));
 /// ```
@@ -27,6 +28,7 @@
     Hash,
     PartialEq,
     strum_macros::AsRefStr,
+    strum_macros::Display,
     strum_macros::EnumString,
     strum_macros::FromRepr,
     strum_macros::IntoStaticStr,
@@ -164,10 +166,12 @@ mod tests {
         // When
         let str = sut.as_ref();
         let static_str: &'static str = sut.into();
+        let display = sut.to_string();
 
         // Then
         assert_eq!(str, expected);
         assert_eq!(static_str, expected);
+        assert_eq!(display, expected);
     }
 
     #[rstest]

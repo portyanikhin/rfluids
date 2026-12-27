@@ -10,6 +10,7 @@
 /// use rfluids::prelude::*;
 ///
 /// assert_eq!(GlobalParam::Version.as_ref(), "version");
+/// assert_eq!(GlobalParam::Version.to_string(), "version");
 /// assert_eq!(GlobalParam::from_str("version"), Ok(GlobalParam::Version));
 /// assert_eq!(GlobalParam::try_from("VERSION"), Ok(GlobalParam::Version));
 /// ```
@@ -25,6 +26,7 @@
     Hash,
     PartialEq,
     strum_macros::AsRefStr,
+    strum_macros::Display,
     strum_macros::EnumString,
     strum_macros::FromRepr,
     strum_macros::IntoStaticStr,
@@ -129,10 +131,12 @@ mod tests {
         // When
         let str = sut.as_ref();
         let static_str: &'static str = sut.into();
+        let display = sut.to_string();
 
         // Then
         assert_eq!(str, expected);
         assert_eq!(static_str, expected);
+        assert_eq!(display, expected);
     }
 
     #[rstest]

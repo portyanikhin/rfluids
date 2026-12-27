@@ -15,6 +15,7 @@ use crate::ParseError;
 /// use rfluids::prelude::*;
 ///
 /// assert_eq!(FluidParam::Conductivity.as_ref(), "conductivity");
+/// assert_eq!(FluidParam::Conductivity.to_string(), "conductivity");
 /// assert_eq!(FluidParam::from_str("conductivity"), Ok(FluidParam::Conductivity));
 /// assert_eq!(FluidParam::try_from("L"), Ok(FluidParam::Conductivity));
 /// ```
@@ -59,6 +60,7 @@ use crate::ParseError;
     Hash,
     PartialEq,
     strum_macros::AsRefStr,
+    strum_macros::Display,
     strum_macros::EnumString,
     strum_macros::FromRepr,
     strum_macros::IntoStaticStr,
@@ -341,6 +343,7 @@ impl TryFrom<f64> for FluidParam {
 /// use rfluids::prelude::*;
 ///
 /// assert_eq!(FluidTrivialParam::TMin.as_ref(), "T_min");
+/// assert_eq!(FluidTrivialParam::TMin.to_string(), "T_min");
 /// assert_eq!(FluidTrivialParam::from_str("T_min"), Ok(FluidTrivialParam::TMin));
 /// assert_eq!(FluidTrivialParam::try_from("T_min"), Ok(FluidTrivialParam::TMin));
 /// ```
@@ -373,6 +376,7 @@ impl TryFrom<f64> for FluidParam {
     Hash,
     PartialEq,
     strum_macros::AsRefStr,
+    strum_macros::Display,
     strum_macros::EnumString,
     strum_macros::FromRepr,
     strum_macros::IntoStaticStr,
@@ -528,7 +532,10 @@ impl TryFrom<f64> for FluidTrivialParam {
 
 #[cfg(test)]
 mod tests {
-    use std::{fmt::Debug, str::FromStr};
+    use std::{
+        fmt::{Debug, Display},
+        str::FromStr,
+    };
 
     use rstest::*;
 
@@ -620,14 +627,19 @@ mod tests {
     #[case(PH, "PH")]
     #[case(ODP, "ODP")]
     #[case(Phase, "Phase")]
-    fn as_str(#[case] sut: impl AsRef<str> + Into<&'static str> + Copy, #[case] expected: &str) {
+    fn as_str(
+        #[case] sut: impl AsRef<str> + Into<&'static str> + Display + Copy,
+        #[case] expected: &str,
+    ) {
         // When
         let str = sut.as_ref();
         let static_str: &'static str = sut.into();
+        let display = sut.to_string();
 
         // Then
         assert_eq!(str, expected);
         assert_eq!(static_str, expected);
+        assert_eq!(display, expected);
     }
 
     #[rstest]

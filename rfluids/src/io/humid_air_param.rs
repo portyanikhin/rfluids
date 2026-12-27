@@ -12,6 +12,7 @@
 /// use rfluids::prelude::*;
 ///
 /// assert_eq!(HumidAirParam::TDew.as_ref(), "D");
+/// assert_eq!(HumidAirParam::TDew.to_string(), "D");
 /// assert_eq!(HumidAirParam::from_str("D"), Ok(HumidAirParam::TDew));
 /// assert_eq!(HumidAirParam::try_from("Tdp"), Ok(HumidAirParam::TDew));
 /// ```
@@ -27,6 +28,7 @@
     Hash,
     PartialEq,
     strum_macros::AsRefStr,
+    strum_macros::Display,
     strum_macros::EnumString,
     strum_macros::IntoStaticStr,
 )]
@@ -173,10 +175,12 @@ mod tests {
         // When
         let str = sut.as_ref();
         let static_str: &'static str = sut.into();
+        let display = sut.to_string();
 
         // Then
         assert_eq!(str, expected);
         assert_eq!(static_str, expected);
+        assert_eq!(display, expected);
     }
 
     #[rstest]

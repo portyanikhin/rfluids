@@ -13,6 +13,7 @@ use crate::ParseError;
 /// use rfluids::prelude::*;
 ///
 /// assert_eq!(Phase::Liquid.as_ref(), "phase_liquid");
+/// assert_eq!(Phase::Liquid.to_string(), "phase_liquid");
 /// assert_eq!(Phase::from_str("phase_liquid"), Ok(Phase::Liquid));
 /// assert_eq!(Phase::try_from("liquid"), Ok(Phase::Liquid));
 /// ```
@@ -45,6 +46,7 @@ use crate::ParseError;
     Hash,
     PartialEq,
     strum_macros::AsRefStr,
+    strum_macros::Display,
     strum_macros::EnumString,
     strum_macros::FromRepr,
     strum_macros::IntoStaticStr,
@@ -178,10 +180,12 @@ mod tests {
         // When
         let str = sut.as_ref();
         let static_str: &'static str = sut.into();
+        let display = sut.to_string();
 
         // Then
         assert_eq!(str, expected);
         assert_eq!(static_str, expected);
+        assert_eq!(display, expected);
     }
 
     #[rstest]

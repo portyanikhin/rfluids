@@ -12,6 +12,7 @@
 /// use rfluids::prelude::*;
 ///
 /// assert_eq!(Pure::Water.as_ref(), "Water");
+/// assert_eq!(Pure::Water.to_string(), "Water");
 /// assert_eq!(Pure::from_str("Water"), Ok(Pure::Water));
 /// assert_eq!(Pure::try_from("H2O"), Ok(Pure::Water));
 /// ```
@@ -27,6 +28,7 @@
     Hash,
     PartialEq,
     strum_macros::AsRefStr,
+    strum_macros::Display,
     strum_macros::EnumString,
     strum_macros::IntoStaticStr,
 )]
@@ -1539,10 +1541,12 @@ mod tests {
         // When
         let str = sut.as_ref();
         let static_str: &'static str = sut.into();
+        let display = sut.to_string();
 
         // Then
         assert_eq!(str, expected);
         assert_eq!(static_str, expected);
+        assert_eq!(display, expected);
     }
 
     #[rstest]

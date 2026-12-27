@@ -1,4 +1,7 @@
-use std::collections::HashMap;
+use std::{
+    collections::HashMap,
+    fmt::{Display, Formatter},
+};
 
 use super::Pure;
 use crate::{
@@ -158,6 +161,15 @@ impl CustomMix {
         &self.components
     }
 
+    pub(crate) fn sorted_mole_components(&self) -> Vec<(Pure, f64)> {
+        let mix = self.clone().into_mole_based();
+        let mut components: Vec<_> = mix.components.into_iter().collect();
+        components.sort_by(|left, right| {
+            right.1.total_cmp(&left.1).then_with(|| left.0.as_ref().cmp(right.0.as_ref()))
+        });
+        components
+    }
+
     fn validate(components: &HashMap<Pure, f64>) -> Result<(), CustomMixError> {
         if components.len() < 2 {
             return Err(CustomMixError::NotEnoughComponents);
@@ -176,6 +188,33 @@ impl CustomMix {
             .unwrap()
             .keyed_output(MolarMass)
             .unwrap()
+    }
+}
+
+impl Display for CustomMix {
+    /// Formats the mixture as its canonical `CoolProp` name using mole fractions.
+    ///
+    /// Mass-based mixtures are converted to mole fractions internally via `CoolProp`.
+    /// Components are sorted first by mole fraction in descending order, then by name
+    /// in alphabetical order.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use rfluids::prelude::*;
+    ///
+    /// let mix = CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)])?;
+    /// assert_eq!(mix.to_string(), "Water[0.8]&Ethanol[0.2]");
+    /// # Ok::<(), rfluids::Error>(())
+    /// ```
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        let name = self
+            .sorted_mole_components()
+            .into_iter()
+            .map(|(pure, fraction)| format!("{pure}[{fraction}]"))
+            .collect::<Vec<_>>()
+            .join("&");
+        f.write_str(&name)
     }
 }
 
@@ -305,6 +344,29 @@ mod tests {
             &res,
             [("R32", 0.697_614_699_375_862_4), ("R125", 0.302_385_300_624_137_54)]
         ));
+    }
+
+    #[rstest]
+    #[case(
+        CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(),
+        "Water[0.8]&Ethanol[0.2]"
+    )]
+    #[case(
+        CustomMix::mole_based(
+            [(Pure::Methanol, 0.1), (Pure::Ethanol, 0.1), (Pure::Water, 0.8)]
+        ).unwrap(),
+        "Water[0.8]&Ethanol[0.1]&Methanol[0.1]"
+    )]
+    #[case(
+        CustomMix::mass_based([(Pure::R32, 0.5), (Pure::R125, 0.5)]).unwrap(),
+        "R32[0.6976146993758624]&R125[0.30238530062413754]"
+    )]
+    fn display(#[case] sut: CustomMix, #[case] expected: &str) {
+        // When
+        let res = sut.to_string();
+
+        // Then
+        assert_eq!(res, expected);
     }
 
     fn matches(mix: &CustomMix, expected: [(&str, f64); 2]) -> bool {

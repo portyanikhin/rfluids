@@ -12,6 +12,7 @@
 /// use rfluids::prelude::*;
 ///
 /// assert_eq!(PredefinedMix::R444A.as_ref(), "R444A.mix");
+/// assert_eq!(PredefinedMix::R444A.to_string(), "R444A.mix");
 /// assert_eq!(PredefinedMix::from_str("R444A.mix"), Ok(PredefinedMix::R444A));
 /// assert_eq!(PredefinedMix::from_str("R444A"), Ok(PredefinedMix::R444A));
 /// ```
@@ -27,6 +28,7 @@
     Hash,
     PartialEq,
     strum_macros::AsRefStr,
+    strum_macros::Display,
     strum_macros::EnumString,
     strum_macros::IntoStaticStr,
 )]
@@ -790,10 +792,12 @@ mod tests {
         // When
         let str = sut.as_ref();
         let static_str: &'static str = sut.into();
+        let display = sut.to_string();
 
         // Then
         assert_eq!(str, expected);
         assert_eq!(static_str, expected);
+        assert_eq!(display, expected);
     }
 
     #[rstest]

@@ -30,6 +30,7 @@ use super::{Backend, TabularMethod};
 /// use rfluids::prelude::*;
 ///
 /// assert_eq!(BaseBackend::Heos.as_ref(), "HEOS");
+/// assert_eq!(BaseBackend::Heos.to_string(), "HEOS");
 /// assert_eq!(BaseBackend::from_str("HEOS"), Ok(BaseBackend::Heos));
 /// assert_eq!(BaseBackend::try_from("heos"), Ok(BaseBackend::Heos));
 /// ```
@@ -41,6 +42,7 @@ use super::{Backend, TabularMethod};
     Hash,
     PartialEq,
     strum_macros::AsRefStr,
+    strum_macros::Display,
     strum_macros::EnumString,
     strum_macros::IntoStaticStr,
 )]
@@ -212,10 +214,12 @@ mod tests {
         // When
         let str = sut.as_ref();
         let static_str: &'static str = sut.into();
+        let display = sut.to_string();
 
         // Then
         assert_eq!(str, expected);
         assert_eq!(static_str, expected);
+        assert_eq!(display, expected);
     }
 
     #[rstest]
