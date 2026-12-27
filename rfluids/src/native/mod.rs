@@ -17,6 +17,7 @@ mod utils;
 
 pub use high_level_api::CoolProp;
 pub use low_level_api::AbstractState;
+pub(crate) use utils::{set_config, set_debug_level};
 
 /// `CoolProp` error.
 #[derive(Clone, Debug, Eq, PartialEq, thiserror::Error)]

@@ -86,7 +86,7 @@
 mod declare;
 
 use std::{
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{LazyLock, PoisonError, RwLock},
 };
 
@@ -94,7 +94,7 @@ use declare::declare_config;
 
 use crate::{
     io::{ConfigKey, ConfigValue},
-    native::{CoolProp, CoolPropError},
+    native::{self, CoolProp, CoolPropError},
 };
 
 static CONFIG: LazyLock<RwLock<Config>> = LazyLock::new(|| RwLock::new(Config::default()));
@@ -110,7 +110,7 @@ declare_config! {
         /// - `> 0` -- debugging output is enabled, with larger values producing more verbose output
         ///
         /// **Default:** `0`
-        pub debug_level: u8 = 0 => (get: CoolProp::get_debug_level, set: CoolProp::set_debug_level),
+        pub debug_level: u8 = 0 => (get: CoolProp::get_debug_level, set: native::set_debug_level),
     }
 
     /// If `true`, evaluation of the stability of critical point will be skipped and point will be
@@ -350,15 +350,223 @@ pub fn read() -> Config {
 pub fn update(new: Config) -> Result<(), ConfigError> {
     new.validate()?;
     let mut cfg = CONFIG.write().unwrap_or_else(PoisonError::into_inner);
-    cfg.update(new)
+    cfg.apply(new, false)
 }
 
-/// Resets the crate configuration to its default values.
+/// Resets the crate configuration and `CoolProp` settings to their default values.
+///
+/// All default configuration options are reapplied unconditionally to `CoolProp`.
 ///
 /// `CoolProp` configuration is global. For predictable behavior, reset configuration only before
 /// running calculations, or as part of test setup/teardown when no calculations are running.
 pub fn reset() {
-    update(Config::default()).expect("default configuration should be valid");
+    let mut cfg = CONFIG.write().unwrap_or_else(PoisonError::into_inner);
+    cfg.apply(Config::default(), true).expect("default configuration should be valid");
+}
+
+impl CoolProp {
+    /// Sets the `CoolProp` debug level.
+    ///
+    /// Controls the verbosity of debugging output for subsequent `CoolProp` operations.
+    ///
+    /// # Arguments
+    ///
+    /// - `level` -- debug level to set (valid range: `0-10`, larger values produce more verbose
+    ///   output)
+    ///   - `0` -- disable debugging output
+    ///   - `> 0` -- enable debugging output with corresponding verbosity level
+    ///
+    /// # Examples
+    ///
+    /// ```no_run
+    /// use rfluids::prelude::*;
+    ///
+    /// // Set maximum verbosity
+    /// CoolProp::set_debug_level(10);
+    /// assert_eq!(CoolProp::get_debug_level(), 10);
+    ///
+    /// // Disable debugging output
+    /// CoolProp::set_debug_level(0);
+    /// assert_eq!(CoolProp::get_debug_level(), 0);
+    /// ```
+    ///
+    /// # Notes
+    ///
+    /// Changes made through this method are automatically synchronized with
+    /// [`config::read`](crate::config::read).
+    ///
+    /// # See Also
+    ///
+    /// - [`CoolProp::get_debug_level`](Self::get_debug_level)
+    /// - [`crate::config`]
+    pub fn set_debug_level(level: u8) {
+        let mut cfg = CONFIG.write().unwrap_or_else(PoisonError::into_inner);
+        native::set_debug_level(level);
+        cfg.debug_level = Self::get_debug_level();
+    }
+
+    /// Sets a configuration key-value pair in `CoolProp`.
+    ///
+    /// Configuration keys control various aspects of `CoolProp` behavior (e.g., path settings,
+    /// `REFPROP` integration, calculation behavior, etc.).
+    ///
+    /// The `value` argument can accept owned values ([`bool`], [`f64`], [`char`]) which are copied,
+    /// or borrowed optional path references ([`&Path`](std::path::Path),
+    /// [`&PathBuf`](std::path::PathBuf), [`Option<&Path>`](std::path::Path),
+    /// [`Option<&PathBuf>`](std::path::PathBuf)) which must remain valid for the duration of
+    /// the call.
+    ///
+    /// # Arguments
+    ///
+    /// - `key` -- configuration key _(raw [`&str`](str) or [`ConfigKey`](crate::io::ConfigKey))_
+    /// - `value` -- configuration value _([`bool`], [`f64`], [`char`], [`&Path`](std::path::Path),
+    ///   [`&PathBuf`](std::path::PathBuf), [`Option<&Path>`](std::path::Path), or
+    ///   [`Option<&PathBuf>`](std::path::PathBuf), automatically converted to [`ConfigValue`])_
+    ///
+    /// Known configuration keys:
+    ///
+    /// - **Calculation Behavior:**
+    ///     - `"ASSUME_CRITICAL_POINT_STABLE"` -- if `true`, evaluation of the stability of critical
+    ///       point will be skipped and point will be assumed to be stable. **Default:** `false`
+    ///     - `"CRITICAL_SPLINES_ENABLED"` -- if `true`, the critical splines will be used in the
+    ///       near-vicinity of the critical point. **Default:** `true`
+    ///     - `"CRITICAL_WITHIN_1UK"` -- if `true`, any temperature within `1 uK` of the critical
+    ///       temperature will be considered to be **AT** the critical point. **Default:** `true`
+    ///     - `"DONT_CHECK_PROPERTY_LIMITS"` -- if `true`, when possible, `CoolProp` will skip
+    ///       checking whether values are inside the property limits. **Default:** `false`
+    ///     - `"ENABLE_SUPERANCILLARIES"` -- if `true`, the superancillary functions will be used
+    ///       for VLE of pure fluids. **Default:** `true`
+    ///     - `"HENRYS_LAW_TO_GENERATE_VLE_GUESSES"` -- if `true`, when doing water-based mixture
+    ///       dewpoint calculations, use Henry’s Law to generate guesses for liquid-phase
+    ///       composition. **Default:** `false`
+    ///     - `"NORMALIZE_GAS_CONSTANTS"` -- if `true`, for mixtures, the molar gas constant _(R)_
+    ///       will be set to the CODATA value. **Default:** `true`
+    ///     - `"OVERWRITE_BINARY_INTERACTION"` -- if `true`, and a pair of binary interaction pairs
+    ///       to be added is already there, rather than not adding the binary interaction pair _(and
+    ///       probably throwing an exception)_, overwrite it. **Default:** `false`
+    ///     - `"OVERWRITE_DEPARTURE_FUNCTION"` -- if `true`, and a departure function to be added is
+    ///       already there, rather than not adding the departure function _(and probably throwing
+    ///       an exception)_, overwrite it. **Default:** `false`
+    ///     - `"OVERWRITE_FLUIDS"` -- if `true`, and a fluid is added to the fluids library that is
+    ///       already there, rather than not adding the fluid _(and probably throwing an
+    ///       exception)_, overwrite it. **Default:** `false`
+    ///     - `"PHASE_ENVELOPE_STARTING_PRESSURE_PA"` -- starting pressure in `Pa` for phase
+    ///       envelope construction. **Default:** `100.0`
+    ///     - `"R_U_CODATA"` -- the value for the ideal gas constant in `J/mol/K` according to
+    ///       CODATA 2022. This value is used to harmonize all the ideal gas constants. This is
+    ///       especially important in the critical region. **Default:** `8.314_462_618_153_24`
+    ///     - `"SPINODAL_MINIMUM_DELTA"` -- the minimal delta to be used in tracing out the
+    ///       spinodal; make sure that the EOS has a spinodal at this value of `delta=rho/rho_r`.
+    ///       **Default:** `0.5`
+    ///     - `"USE_GUESSES_IN_PROPSSI"` -- if `true`, calls to the vectorized versions of `PropsSI`
+    ///       use the previous state as guess value while looping over the input vectors, only makes
+    ///       sense when working with a single fluid and with points that are not too far from each
+    ///       other. **Default:** `false`
+    ///
+    /// - **`REFPROP` Integration:**
+    ///     - `"ALTERNATIVE_REFPROP_PATH"` -- an alternative path to be provided to the directory
+    ///       that contains `REFPROP`’s fluids and mixtures directories. If provided, the `SETPATH`
+    ///       function will be called with this directory prior to calling any `REFPROP` functions.
+    ///       **Default:** `None`
+    ///     - `"ALTERNATIVE_REFPROP_LIBRARY_PATH"` -- an alternative path to the shared library
+    ///       file. If provided, it will be used to load `REFPROP`. **Default:** `None`
+    ///     - `"ALTERNATIVE_REFPROP_HMX_BNC_PATH"` -- an alternative path to the `HMX.BNC` file. If
+    ///       provided, it will be passed into `REFPROP`’s `SETUP` or `SETMIX` routines. _Default:
+    ///       `None`
+    ///     - `"REFPROP_DONT_ESTIMATE_INTERACTION_PARAMETERS"` --  if `true`, if the binary
+    ///       interaction parameters in `REFPROP` are estimated, throw an error rather than silently
+    ///       continuing. **Default:** `false`
+    ///     - `"REFPROP_IGNORE_ERROR_ESTIMATED_INTERACTION_PARAMETERS"` -- if `true`, if the binary
+    ///       interaction parameters in `REFPROP` are unable to be estimated, silently continue
+    ///       rather than failing. **Default:** `false`
+    ///     - `"REFPROP_USE_GERG"` -- if `true`, rather than using the highly-accurate pure fluid
+    ///       equations of state, use the pure-fluid EOS from `GERG-2008`. **Default:** `false`
+    ///     - `"REFPROP_USE_PENGROBINSON"` --  if `true`, rather than using the highly-accurate pure
+    ///       fluid equations of state, use the Peng-Robinson EOS. **Default:** `false`
+    ///
+    /// - **Miscellaneous:**
+    ///     - `"ALLOW_SVDSBTL_IN_PROPSSI"` -- if `true`, enables the `SVDSBTL` backend in the
+    ///       high-level `PropsSI` interface. Retaining an `AbstractState` is preferred because
+    ///       `PropsSI` reloads the SVD surfaces on every call. **Default:** `false`
+    ///     - `"ALTERNATIVE_SVDTABLES_DIRECTORY"` -- alternative root directory for the `SVDSBTL`
+    ///       on-disk cache. When unset, `${HOME}/.CoolProp/SVDTables` is used. **Default:** `None`
+    ///     - `"ALTERNATIVE_TABLES_DIRECTORY"` -- if provided, this path will be the root directory
+    ///       for the tabular data. Otherwise, `${HOME}/.CoolProp/Tables` is used. **Default:**
+    ///       `None`
+    ///     - `"FLOAT_PUNCTUATION"` -- the delimiter to be used as the separator between the number
+    ///       fraction. **Default:** `'.'`
+    ///     - `"LIST_STRING_DELIMITER"` -- the delimiter to be used when converting a list of
+    ///       strings to a string. **Default:** `','`
+    ///     - `"MAXIMUM_TABLE_DIRECTORY_SIZE_IN_GB"` -- the maximum allowed size of the directory
+    ///       that is used to store tabular data. **Default:** `1.0`
+    ///     - `"SAVE_RAW_TABLES"` -- if `true`, the raw, uncompressed tables will also be written to
+    ///       file. **Default:** `false`
+    ///     - `"VTPR_ALWAYS_RELOAD_LIBRARY"` -- if `true`, the library will always be reloaded, no
+    ///       matter what is currently loaded. **Default:** `false`
+    ///     - `"VTPR_UNIFAC_PATH"` -- the path to the directory containing the UNIFAC JSON files.
+    ///       **Default:** `None`
+    ///
+    /// # Errors
+    ///
+    /// Returns [`CoolPropError`](crate::native::CoolPropError) if the configuration
+    /// value is invalid.
+    ///
+    /// # Examples
+    ///
+    /// ```no_run
+    /// use std::path::Path;
+    ///
+    /// use rfluids::prelude::*;
+    ///
+    /// // Set configuration values of different types
+    /// assert!(CoolProp::set_config("DONT_CHECK_PROPERTY_LIMITS", true).is_ok());
+    /// assert!(CoolProp::set_config("PHASE_ENVELOPE_STARTING_PRESSURE_PA", 1e5).is_ok());
+    /// assert!(CoolProp::set_config("LIST_STRING_DELIMITER", ';').is_ok());
+    /// assert!(
+    ///     CoolProp::set_config("ALTERNATIVE_REFPROP_PATH", Path::new("/path/to/refprop")).is_ok()
+    /// );
+    ///
+    /// // Attempt to set invalid configuration values
+    /// assert!(CoolProp::set_config("DONT_CHECK_PROPERTY_LIMITS", 'y').is_err());
+    /// assert!(CoolProp::set_config("PHASE_ENVELOPE_STARTING_PRESSURE_PA", '0').is_err());
+    /// assert!(CoolProp::set_config("LIST_STRING_DELIMITER", 42.0).is_err());
+    /// assert!(CoolProp::set_config("ALTERNATIVE_REFPROP_PATH", true).is_err());
+    ///
+    /// // Attempt to set non-existing configuration key.
+    /// // CoolProp ignores nonexistent keys
+    /// assert!(CoolProp::set_config("NON_EXISTING_KEY", false).is_ok());
+    /// ```
+    ///
+    /// # Notes
+    ///
+    /// - Configuration variables can also be set via environment variables by prefixing the key
+    ///   name with `COOLPROP_` _(e.g., `COOLPROP_DONT_CHECK_PROPERTY_LIMITS`)_
+    /// - Configuration changes affect all subsequent `CoolProp` operations
+    /// - Changes to canonical `CoolProp` keys are automatically synchronized with
+    ///   [`config::read`](crate::config::read)
+    /// - The integer `SVDSBTL_SAMPLING_THREADS` has no setter in the official C ABI. Set
+    ///   `COOLPROP_SVDSBTL_SAMPLING_THREADS` before the native library is first loaded instead
+    ///
+    /// # See Also
+    ///
+    /// - [`CoolProp` Configuration](https://coolprop.org/coolprop/Configuration.html)
+    /// - [`CoolPropLib.h` Reference](https://coolprop.org/_static/doxygen/html/_cool_prop_2_cool_prop_lib_8h.html)
+    /// - [`ConfigKey`](crate::io::ConfigKey)
+    /// - [`ConfigValue`]
+    /// - [`crate::config`]
+    pub fn set_config<'a>(
+        key: impl AsRef<str>,
+        value: impl Into<ConfigValue<'a>>,
+    ) -> native::Result<()> {
+        set_config(key.as_ref().trim(), &value.into())
+    }
+}
+
+fn set_config(key: &str, value: &ConfigValue<'_>) -> native::Result<()> {
+    let mut cfg = CONFIG.write().unwrap_or_else(PoisonError::into_inner);
+    native::set_config(key, value)?;
+    cfg.sync_field(key, value);
+    Ok(())
 }
 
 /// Error during [`update`].
@@ -392,6 +600,46 @@ pub enum ConfigError {
         #[source]
         source: CoolPropError,
     },
+}
+
+trait FromConfigValue: Sized {
+    fn from_config_value(value: &ConfigValue<'_>) -> Option<Self>;
+}
+
+impl FromConfigValue for bool {
+    fn from_config_value(value: &ConfigValue<'_>) -> Option<Self> {
+        match value {
+            ConfigValue::Bool(val) => Some(*val),
+            _ => None,
+        }
+    }
+}
+
+impl FromConfigValue for f64 {
+    fn from_config_value(value: &ConfigValue<'_>) -> Option<Self> {
+        match value {
+            ConfigValue::Float(val) => Some(*val),
+            _ => None,
+        }
+    }
+}
+
+impl FromConfigValue for char {
+    fn from_config_value(value: &ConfigValue<'_>) -> Option<Self> {
+        match value {
+            ConfigValue::Char(val) => Some(*val),
+            _ => None,
+        }
+    }
+}
+
+impl FromConfigValue for Option<PathBuf> {
+    fn from_config_value(value: &ConfigValue<'_>) -> Option<Self> {
+        match value {
+            ConfigValue::OptionPath(path) => Some(path.map(Path::to_path_buf)),
+            _ => None,
+        }
+    }
 }
 
 fn validate_value(key: ConfigKey, value: &ConfigValue<'_>) -> Result<(), ConfigError> {
@@ -510,5 +758,33 @@ mod tests {
 
         // Then
         assert_eq!(res, Err(ConfigError::InteriorNul { key, pos }));
+    }
+
+    #[test]
+    fn from_config_value() {
+        // Given
+        let path = Path::new("foo/bar");
+
+        // When / Then
+        assert_eq!(bool::from_config_value(&ConfigValue::Bool(true)), Some(true));
+        assert_eq!(f64::from_config_value(&ConfigValue::Float(42.0)), Some(42.0));
+        assert_eq!(char::from_config_value(&ConfigValue::Char(';')), Some(';'));
+        assert_eq!(
+            Option::<PathBuf>::from_config_value(&ConfigValue::OptionPath(Some(path))),
+            Some(Some(PathBuf::from("foo/bar")))
+        );
+        assert_eq!(
+            Option::<PathBuf>::from_config_value(&ConfigValue::OptionPath(None)),
+            Some(None)
+        );
+    }
+
+    #[test]
+    fn from_config_value_mismatch() {
+        // When / Then
+        assert_eq!(bool::from_config_value(&ConfigValue::Float(1.0)), None);
+        assert_eq!(f64::from_config_value(&ConfigValue::Bool(true)), None);
+        assert_eq!(char::from_config_value(&ConfigValue::Bool(true)), None);
+        assert_eq!(Option::<PathBuf>::from_config_value(&ConfigValue::Bool(true)), None);
     }
 }

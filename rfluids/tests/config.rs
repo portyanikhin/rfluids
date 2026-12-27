@@ -1,9 +1,13 @@
-use std::sync::{Mutex, PoisonError};
+use std::{
+    path::{Path, PathBuf},
+    sync::{Mutex, PoisonError},
+};
 
 use rfluids::{
     config::{self, Config, ConfigError},
     io::ConfigKey,
     native::CoolProp,
+    substance::{Pure, Substance},
 };
 use rstest::*;
 
@@ -152,4 +156,160 @@ fn update_interior_nul_path(new_cfg: Config) {
     assert_eq!(config::read(), new_cfg);
     config::reset();
     assert_eq!(config::read(), Config::default());
+}
+
+#[rstest]
+#[case(ConfigKey::EnableSuperancillaries)]
+#[case("ENABLE_SUPERANCILLARIES")]
+fn native_set_config_bool(#[case] key: impl AsRef<str>) {
+    let _guard = CONFIG_TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    config::reset();
+
+    // When
+    CoolProp::set_config(key, false).unwrap();
+
+    // Then
+    assert!(!config::read().enable_superancillaries);
+
+    // When
+    config::reset();
+
+    // Then
+    assert!(config::read().enable_superancillaries);
+}
+
+#[rstest]
+#[case(ConfigKey::MaxTableDirSizeInGb)]
+#[case("MAXIMUM_TABLE_DIRECTORY_SIZE_IN_GB")]
+fn native_set_config_float(#[case] key: impl AsRef<str>) {
+    let _guard = CONFIG_TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    config::reset();
+
+    // When
+    CoolProp::set_config(key, 42.0).unwrap();
+
+    // Then
+    assert_eq!(config::read().max_table_dir_size_in_gb, 42.0);
+
+    // When
+    config::reset();
+
+    // Then
+    assert_eq!(config::read().max_table_dir_size_in_gb, Config::default().max_table_dir_size_in_gb);
+}
+
+#[rstest]
+#[case(ConfigKey::ListPunctuation)]
+#[case("LIST_STRING_DELIMITER")]
+fn native_set_config_char(#[case] key: impl AsRef<str>) {
+    let _guard = CONFIG_TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    config::reset();
+
+    // When
+    CoolProp::set_config(key, ';').unwrap();
+
+    // Then
+    assert_eq!(config::read().list_punctuation, ';');
+
+    // When
+    config::reset();
+
+    // Then
+    assert_eq!(config::read().list_punctuation, ',');
+}
+
+#[rstest]
+#[case(ConfigKey::AltTablesPath)]
+#[case("ALTERNATIVE_TABLES_DIRECTORY")]
+fn native_set_config_option_path(#[case] key: impl AsRef<str> + Clone) {
+    let _guard = CONFIG_TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    config::reset();
+
+    // When
+    CoolProp::set_config(key.clone(), Path::new("path/to/tables")).unwrap();
+
+    // Then
+    assert_eq!(config::read().alt_tables_path, Some(PathBuf::from("path/to/tables")));
+
+    // When
+    CoolProp::set_config(key, Option::<&Path>::None).unwrap();
+
+    // Then
+    assert_eq!(config::read().alt_tables_path, None);
+}
+
+#[rstest]
+#[case("NON_EXISTING_KEY")]
+#[case("EnableSuperancillaries")]
+#[case("enable_superancillaries")]
+fn native_set_config_unmatched_key(#[case] key: &str) {
+    let _guard = CONFIG_TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    config::reset();
+
+    // Given
+    let before = config::read();
+
+    // When
+    CoolProp::set_config(key, false).unwrap();
+
+    // Then
+    assert_eq!(config::read(), before);
+}
+
+#[test]
+fn native_set_config_invalid_value() {
+    let _guard = CONFIG_TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    config::reset();
+
+    // Given
+    let before = config::read();
+
+    // When
+    let res = CoolProp::set_config(ConfigKey::DontCheckPropLimits, 'y');
+
+    // Then
+    assert!(res.is_err());
+    assert_eq!(config::read(), before);
+}
+
+#[rstest]
+#[case(5, 5)]
+#[case(42, 10)]
+fn native_set_debug_level(#[case] input: u8, #[case] expected: u8) {
+    let _guard = CONFIG_TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    config::reset();
+
+    // When
+    CoolProp::set_debug_level(input);
+
+    // Then
+    assert_eq!(CoolProp::get_debug_level(), expected);
+    assert_eq!(config::read().debug_level, expected);
+
+    // When
+    config::reset();
+
+    // Then
+    assert_eq!(CoolProp::get_debug_level(), 0);
+    assert_eq!(config::read().debug_level, 0);
+}
+
+#[test]
+fn native_list_punctuation_aliases() {
+    let _guard = CONFIG_TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    config::reset();
+
+    // Given
+    let sut = Substance::from(Pure::Water);
+    let expected = vec!["water", "WATER", "H2O", "h2o", "R718"];
+
+    // When
+    CoolProp::set_config(ConfigKey::ListPunctuation, ';').unwrap();
+    let aliases_semicolon = sut.aliases();
+    config::reset();
+    let aliases_comma = sut.aliases();
+
+    // Then
+    assert_eq!(aliases_semicolon, expected);
+    assert_eq!(aliases_comma, expected);
 }
