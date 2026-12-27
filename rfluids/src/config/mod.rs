@@ -3,12 +3,14 @@
 //! This module provides global configuration management for `CoolProp`.
 //!
 //! [`Config`] represents the configuration state that mirrors `CoolProp` configuration options.
-//! Create new instances with [`Config::builder`], read the current configuration with [`read`],
-//! apply changes with [`update`], and restore defaults with [`reset`].
+//! Create new instances with [`Config::builder`], inspect the current configuration with [`get`],
+//! replace it with [`set`], modify selected options in place with [`update`], and restore defaults
+//! with [`reset`].
 //!
 //! `CoolProp` configuration is global. For predictable behavior, choose the desired
 //! configuration during application startup, before running calculations. In typical
-//! applications this means applying [`update`] once, or leaving the default configuration as is.
+//! applications this means applying [`set`] or [`update`] once, or leaving the default
+//! configuration as is.
 //!
 //! # [`serde`](https://crates.io/crates/serde) Support
 //!
@@ -69,8 +71,8 @@
 //!     let cfg: CoolPropConfig = cfg_src.try_deserialize().unwrap();
 //!     println!("Loaded configuration: {cfg:#?}");
 //!
-//!     // Update crate configuration
-//!     rfluids::config::update(cfg).unwrap();
+//!     // Apply loaded configuration
+//!     rfluids::config::set(cfg).unwrap();
 //! }
 //! ```
 //!
@@ -304,17 +306,20 @@ declare_config! {
 /// ```no_run
 /// use rfluids::config;
 ///
-/// let cfg = config::read();
+/// let cfg = config::get();
 /// println!("Current configuration: {cfg:#?}");
 /// ```
-pub fn read() -> Config {
+#[must_use]
+pub fn get() -> Config {
     CONFIG.read().unwrap_or_else(PoisonError::into_inner).clone()
 }
 
-/// Updates the crate configuration with new values.
+/// Replaces the entire crate configuration with `new`.
 ///
-/// To create a new configuration, use [`Config::builder`] to build a configuration
-/// with only the fields you want to change.
+/// To construct a full configuration from defaults, use [`Config::builder`] (or deserialize via
+/// `serde`). Note that any fields left at their defaults in `new` will reset previously changed
+/// options back to defaults. To modify only selected fields on top of the current configuration,
+/// use [`update`] instead.
 ///
 /// All fields of `new` are validated before modifying `CoolProp` or the global configuration
 /// state. If validation fails, no changes are applied.
@@ -337,20 +342,74 @@ pub fn read() -> Config {
 /// ```no_run
 /// use rfluids::config::{self, Config};
 ///
-/// // Update specific configuration options
+/// // Replace the entire configuration
 /// let new_cfg = Config::builder()
 ///     .enable_critical_splines(false)
 ///     .enable_superancillaries(false)
 ///     .dont_check_prop_limits(true)
 ///     .build();
 ///
-/// config::update(new_cfg)?;
+/// config::set(new_cfg)?;
 /// # Ok::<(), rfluids::Error>(())
 /// ```
-pub fn update(new: Config) -> Result<(), ConfigError> {
-    new.validate()?;
+///
+/// # See Also
+///
+/// - [`update`]
+/// - [`get`]
+/// - [`reset`]
+pub fn set(new: Config) -> Result<(), ConfigError> {
     let mut cfg = CONFIG.write().unwrap_or_else(PoisonError::into_inner);
     cfg.apply(new, false)
+}
+
+/// Updates selected options on top of the current crate configuration.
+///
+/// The closure `f` receives a mutable clone of the current [`Config`], leaving untouched fields
+/// intact. All fields are validated after `f` returns and before modifying `CoolProp` or the
+/// global configuration state. If validation fails (or `f` panics), no changes are applied.
+///
+/// `CoolProp` configuration is global. For predictable behavior, call this function during
+/// application startup, before running calculations, and avoid changing configuration while
+/// calculations are already in progress.
+///
+/// # Notes
+///
+/// `f` runs while holding the internal write lock on the global configuration state. Do not call
+/// [`get`], [`set`], [`update`], [`reset`],
+/// [`CoolProp::set_config`](crate::native::CoolProp::set_config), or
+/// [`CoolProp::set_debug_level`](crate::native::CoolProp::set_debug_level) inside `f`, as doing so
+/// will deadlock.
+///
+/// # Errors
+///
+/// Returns a [`ConfigError`] if any floating-point field is not finite (`NaN`, `+inf`, or
+/// `-inf`), if any character or path field contains an interior NUL byte, or if `CoolProp`
+/// rejects a configuration value.
+///
+/// # Examples
+///
+/// ```no_run
+/// use rfluids::config;
+///
+/// // Modify only selected options while preserving existing settings
+/// config::update(|cfg| {
+///     cfg.enable_critical_splines = false;
+///     cfg.dont_check_prop_limits = true;
+/// })?;
+/// # Ok::<(), rfluids::Error>(())
+/// ```
+///
+/// # See Also
+///
+/// - [`set`]
+/// - [`get`]
+/// - [`reset`]
+pub fn update(f: impl FnOnce(&mut Config)) -> Result<(), ConfigError> {
+    let mut cfg = CONFIG.write().unwrap_or_else(PoisonError::into_inner);
+    let mut next = cfg.clone();
+    f(&mut next);
+    cfg.apply(next, false)
 }
 
 /// Resets the crate configuration and `CoolProp` settings to their default values.
@@ -393,7 +452,7 @@ impl CoolProp {
     /// # Notes
     ///
     /// Changes made through this method are automatically synchronized with
-    /// [`config::read`](crate::config::read).
+    /// [`config::get`](crate::config::get).
     ///
     /// # See Also
     ///
@@ -543,7 +602,7 @@ impl CoolProp {
     ///   name with `COOLPROP_` _(e.g., `COOLPROP_DONT_CHECK_PROPERTY_LIMITS`)_
     /// - Configuration changes affect all subsequent `CoolProp` operations
     /// - Changes to canonical `CoolProp` keys are automatically synchronized with
-    ///   [`config::read`](crate::config::read)
+    ///   [`config::get`](crate::config::get)
     /// - The integer `SVDSBTL_SAMPLING_THREADS` has no setter in the official C ABI. Set
     ///   `COOLPROP_SVDSBTL_SAMPLING_THREADS` before the native library is first loaded instead
     ///
@@ -569,7 +628,7 @@ fn set_config(key: &str, value: &ConfigValue<'_>) -> native::Result<()> {
     Ok(())
 }
 
-/// Error during [`update`].
+/// Error during [`set`] or [`update`].
 #[derive(Clone, Debug, Eq, PartialEq, thiserror::Error)]
 #[non_exhaustive]
 pub enum ConfigError {

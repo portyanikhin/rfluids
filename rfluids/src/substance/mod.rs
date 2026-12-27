@@ -281,7 +281,7 @@ impl Substance {
     /// Curiously, for [`CustomMix`], `CoolProp` reflects the first component only.
     #[must_use]
     pub fn aliases(&self) -> Vec<String> {
-        let sep = config::read().list_punctuation;
+        let sep = config::get().list_punctuation;
         CoolProp::get_substance_param(self.composition_id(), SubstanceParam::Aliases)
             .map(|aliases| aliases.split(sep).map(|s| s.trim().to_string()).collect())
             .unwrap_or_default()

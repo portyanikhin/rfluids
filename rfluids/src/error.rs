@@ -38,7 +38,7 @@ pub enum Error {
     #[error(transparent)]
     Parse(#[from] ParseError),
 
-    /// Error during [`config::update`](crate::config::update).
+    /// Error during [`config::set`](crate::config::set) or [`config::update`](crate::config::update).
     #[error(transparent)]
     Config(#[from] ConfigError),
 
