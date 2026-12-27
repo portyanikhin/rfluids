@@ -339,7 +339,7 @@ pub enum FluidOutputError {
 
     /// Failed to calculate the output parameter value.
     #[error("failed to calculate the output value of `{0:?}`: {1}")]
-    CalculationFailed(FluidParam, CoolPropError),
+    CalculationFailed(FluidParam, #[source] CoolPropError),
 }
 
 #[cfg(test)]
