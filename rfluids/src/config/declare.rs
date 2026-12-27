@@ -58,23 +58,37 @@ macro_rules! declare_config {
                 Ok(())
             }
 
-            fn update(&mut self, new: Self) -> Result<(), crate::config::ConfigError> {
+            fn apply(&mut self, new: Self, force: bool) -> Result<(), crate::config::ConfigError> {
                 $(
-                    if self.$custom_field != new.$custom_field {
+                    if force || self.$custom_field != new.$custom_field {
                         $custom_setter(new.$custom_field);
                         self.$custom_field = $custom_getter();
                     }
                 )*
                 $(
-                    if self.$field != new.$field {
+                    if force || self.$field != new.$field {
                         let key = crate::io::ConfigKey::$key;
-                        crate::native::CoolProp::set_config(key, &new.$field).map_err(|source| {
-                            crate::config::ConfigError::UpdateFailed { key, source }
-                        })?;
+                        let value = crate::io::ConfigValue::from(&new.$field);
+                        crate::native::set_config(key.as_ref(), &value).map_err(
+                            |source| crate::config::ConfigError::UpdateFailed { key, source },
+                        )?;
                         self.$field = new.$field;
                     }
                 )*
                 Ok(())
+            }
+
+            fn sync_field(&mut self, key: &str, value: &crate::io::ConfigValue<'_>) {
+                $(
+                    if key == crate::io::ConfigKey::$key.as_ref() {
+                        if let Some(parsed) =
+                            crate::config::FromConfigValue::from_config_value(value)
+                        {
+                            self.$field = parsed;
+                        }
+                        return;
+                    }
+                )*
             }
         }
 
