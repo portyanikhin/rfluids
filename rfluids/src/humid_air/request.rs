@@ -1,5 +1,3 @@
-use std::collections::HashSet;
-
 use super::HumidAirStateError;
 use crate::io::HumidAirInput;
 
@@ -16,15 +14,22 @@ impl TryFrom<(HumidAirInput, HumidAirInput, HumidAirInput)> for HumidAirUpdateRe
     fn try_from(
         inputs: (HumidAirInput, HumidAirInput, HumidAirInput),
     ) -> Result<Self, Self::Error> {
-        let inputs_array: [HumidAirInput; 3] = inputs.into();
-        let (keys, values) = (inputs_array.map(|x| x.key()), inputs_array.map(|x| x.value()));
-        if HashSet::from(keys).len() != 3 {
-            return Err(HumidAirStateError::InvalidInputs(keys[0], keys[1], keys[2]));
+        let mut inputs: [HumidAirInput; 3] = inputs.into();
+        if inputs[0].key() == inputs[1].key()
+            || inputs[0].key() == inputs[2].key()
+            || inputs[1].key() == inputs[2].key()
+        {
+            return Err(HumidAirStateError::InvalidInputs(
+                inputs[0].key(),
+                inputs[1].key(),
+                inputs[2].key(),
+            ));
         }
-        if !values.iter().all(|x| x.is_finite()) {
+        if !inputs.iter().all(|x| x.value().is_finite()) {
             return Err(HumidAirStateError::InvalidInputValue);
         }
-        Ok(Self(inputs.0, inputs.1, inputs.2))
+        inputs.sort_unstable_by_key(|x| <&'static str>::from(x.key()));
+        Ok(Self(inputs[0], inputs[1], inputs[2]))
     }
 }
 
@@ -36,40 +41,69 @@ mod tests {
     use crate::io::HumidAirParam;
 
     #[test]
-    fn try_from_valid_inputs() {
+    fn try_from_valid_inputs_with_invariant_order() {
         // Given
-        let input1 = HumidAirInput::pressure(101_325.0);
-        let input2 = HumidAirInput::temperature(293.15);
-        let input3 = HumidAirInput::rel_humidity(0.5);
+        let pressure = HumidAirInput::pressure(101_325.0);
+        let temperature = HumidAirInput::temperature(293.15);
+        let rel_humidity = HumidAirInput::rel_humidity(0.5);
+        let permutations = [
+            (pressure, temperature, rel_humidity),
+            (pressure, rel_humidity, temperature),
+            (temperature, pressure, rel_humidity),
+            (temperature, rel_humidity, pressure),
+            (rel_humidity, pressure, temperature),
+            (rel_humidity, temperature, pressure),
+        ];
 
         // When
-        let res = HumidAirUpdateRequest::try_from((input1, input2, input3)).unwrap();
+        let results: Vec<_> = permutations
+            .into_iter()
+            .map(|inputs| HumidAirUpdateRequest::try_from(inputs).unwrap())
+            .collect();
 
         // Then
-        assert_eq!(res.0, input1);
-        assert_eq!(res.1, input2);
-        assert_eq!(res.2, input3);
+        for res in &results {
+            assert_eq!(*res, results[0]);
+            assert_eq!(res.0, pressure);
+            assert_eq!(res.1, rel_humidity);
+            assert_eq!(res.2, temperature);
+        }
     }
 
-    #[test]
-    fn try_from_non_unique_inputs() {
-        // Given
-        let input1 = HumidAirInput::pressure(101_325.0);
-        let input2 = HumidAirInput::altitude(300.0).unwrap();
-        let input3 = HumidAirInput::rel_humidity(0.5);
-
+    #[rstest]
+    #[case(
+        (
+            HumidAirInput::pressure(101_325.0),
+            HumidAirInput::altitude(300.0).unwrap(),
+            HumidAirInput::rel_humidity(0.5),
+        ),
+        (HumidAirParam::P, HumidAirParam::P, HumidAirParam::R)
+    )]
+    #[case(
+        (
+            HumidAirInput::pressure(101_325.0),
+            HumidAirInput::rel_humidity(0.5),
+            HumidAirInput::altitude(300.0).unwrap(),
+        ),
+        (HumidAirParam::P, HumidAirParam::R, HumidAirParam::P)
+    )]
+    #[case(
+        (
+            HumidAirInput::rel_humidity(0.5),
+            HumidAirInput::pressure(101_325.0),
+            HumidAirInput::altitude(300.0).unwrap(),
+        ),
+        (HumidAirParam::R, HumidAirParam::P, HumidAirParam::P)
+    )]
+    fn try_from_non_unique_inputs(
+        #[case] inputs: (HumidAirInput, HumidAirInput, HumidAirInput),
+        #[case] expected: (HumidAirParam, HumidAirParam, HumidAirParam),
+    ) {
         // When
-        let res = HumidAirUpdateRequest::try_from((input1, input2, input3));
+        let res = HumidAirUpdateRequest::try_from(inputs);
 
         // Then
-        assert_eq!(
-            res,
-            Err(HumidAirStateError::InvalidInputs(
-                HumidAirParam::P,
-                HumidAirParam::P,
-                HumidAirParam::R
-            ))
-        );
+        assert_eq!(res, Err(HumidAirStateError::InvalidInputs(expected.0, expected.1, expected.2)));
     }
 
     #[rstest]
