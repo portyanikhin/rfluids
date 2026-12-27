@@ -87,7 +87,7 @@ pub enum HumidAirOutputError {
 
     /// Failed to calculate the output parameter value.
     #[error("failed to calculate the output value of `{0:?}`: {1}")]
-    CalculationFailed(HumidAirParam, CoolPropError),
+    CalculationFailed(HumidAirParam, #[source] CoolPropError),
 }
 
 #[cfg(test)]
