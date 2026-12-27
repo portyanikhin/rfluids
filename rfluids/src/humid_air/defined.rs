@@ -568,6 +568,72 @@ mod tests {
     }
 
     #[rstest]
+    fn eq_invariant_input_order(ctx: Context) {
+        // Given
+        let Context { altitude, pressure, temperature, relative_humidity, .. } = ctx;
+        let reference = ctx.sut((altitude, temperature, relative_humidity));
+        let permutations = [
+            (pressure, temperature, relative_humidity),
+            (pressure, relative_humidity, temperature),
+            (temperature, pressure, relative_humidity),
+            (temperature, relative_humidity, pressure),
+            (relative_humidity, pressure, temperature),
+            (relative_humidity, temperature, pressure),
+            (temperature, altitude, relative_humidity),
+            (relative_humidity, temperature, altitude),
+        ];
+
+        // When
+        let instances: Vec<_> = permutations.into_iter().map(|inputs| ctx.sut(inputs)).collect();
+
+        // Then
+        for instance in instances {
+            assert_eq!(instance, reference);
+        }
+    }
+
+    #[rstest]
+    fn eq_cached_outputs(ctx: Context) {
+        // Given
+        let Context { valid, .. } = ctx;
+        let first = ctx.sut(valid);
+        let second = ctx.sut(valid);
+
+        // When
+        let _ = first.enthalpy().unwrap();
+
+        // Then
+        assert_ne!(first.outputs, second.outputs);
+        assert_eq!(first, second);
+    }
+
+    #[rstest]
+    fn eq_different_input_keys(ctx: Context) {
+        // Given
+        let Context { pressure, temperature, valid, .. } = ctx;
+        let first = ctx.sut(valid);
+        let second = ctx.sut((
+            pressure,
+            temperature,
+            HumidAirInput::abs_humidity(first.abs_humidity().unwrap()),
+        ));
+
+        // Then
+        assert_ne!(first, second);
+    }
+
+    #[rstest]
+    fn eq_different_input_values(ctx: Context) {
+        // Given
+        let Context { pressure, relative_humidity, valid, .. } = ctx;
+        let first = ctx.sut(valid);
+        let second = ctx.sut((pressure, HumidAirInput::temperature(303.15), relative_humidity));
+
+        // Then
+        assert_ne!(first, second);
+    }
+
+    #[rstest]
     fn output_cache(ctx: Context) {
         // Given
         let Context { valid, .. } = ctx;
