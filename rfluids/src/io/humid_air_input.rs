@@ -16,7 +16,7 @@ pub type HumidAirInput = Input<HumidAirParam>;
 impl HumidAirInput {
     /// Absolute humidity **\[kg water/kg dry air\]**.
     #[must_use]
-    pub fn abs_humidity(value: f64) -> Self {
+    pub const fn abs_humidity(value: f64) -> Self {
         Self::new(HumidAirParam::W, value)
     }
 
@@ -42,7 +42,7 @@ impl HumidAirInput {
     /// **NB.** It will be converted to the [`specific_volume`](Self::specific_volume),
     /// since there is no specific [`HumidAirParam`] for this.
     #[must_use]
-    pub fn density(value: f64) -> Self {
+    pub const fn density(value: f64) -> Self {
         Self::specific_volume(1.0 / value)
     }
 
@@ -51,85 +51,85 @@ impl HumidAirInput {
     /// **NB.** It will be converted to the [`specific_volume_da`](Self::specific_volume_da),
     /// since there is no specific [`HumidAirParam`] for this.
     #[must_use]
-    pub fn density_da(value: f64) -> Self {
+    pub const fn density_da(value: f64) -> Self {
         Self::specific_volume_da(1.0 / value)
     }
 
     /// Dew-point temperature **\[K\]**.
     #[must_use]
-    pub fn dew_temperature(value: f64) -> Self {
+    pub const fn dew_temperature(value: f64) -> Self {
         Self::new(HumidAirParam::TDew, value)
     }
 
     /// Specific enthalpy per unit of humid air **\[J/kg humid air\]**.
     #[must_use]
-    pub fn enthalpy(value: f64) -> Self {
+    pub const fn enthalpy(value: f64) -> Self {
         Self::new(HumidAirParam::Hha, value)
     }
 
     /// Specific enthalpy per unit of dry air **\[J/kg dry air\]**.
     #[must_use]
-    pub fn enthalpy_da(value: f64) -> Self {
+    pub const fn enthalpy_da(value: f64) -> Self {
         Self::new(HumidAirParam::Hda, value)
     }
 
     /// Specific entropy per unit of humid air **\[J/kg humid air/K\]**.
     #[must_use]
-    pub fn entropy(value: f64) -> Self {
+    pub const fn entropy(value: f64) -> Self {
         Self::new(HumidAirParam::Sha, value)
     }
 
     /// Specific entropy per unit of dry air **\[J/kg dry air/K\]**.
     #[must_use]
-    pub fn entropy_da(value: f64) -> Self {
+    pub const fn entropy_da(value: f64) -> Self {
         Self::new(HumidAirParam::Sda, value)
     }
 
     /// Pressure **\[Pa\]**.
     #[must_use]
-    pub fn pressure(value: f64) -> Self {
+    pub const fn pressure(value: f64) -> Self {
         Self::new(HumidAirParam::P, value)
     }
 
     /// Relative humidity **\[dimensionless, from 0 to 1\]**.
     #[must_use]
-    pub fn rel_humidity(value: f64) -> Self {
+    pub const fn rel_humidity(value: f64) -> Self {
         Self::new(HumidAirParam::R, value)
     }
 
     /// Specific volume per unit of humid air **\[m³/kg humid air\]**.
     #[must_use]
-    pub fn specific_volume(value: f64) -> Self {
+    pub const fn specific_volume(value: f64) -> Self {
         Self::new(HumidAirParam::Vha, value)
     }
 
     /// Specific volume per unit of dry air **\[m³/kg dry air\]**.
     #[must_use]
-    pub fn specific_volume_da(value: f64) -> Self {
+    pub const fn specific_volume_da(value: f64) -> Self {
         Self::new(HumidAirParam::Vda, value)
     }
 
     /// Dry-bulb temperature **\[K\]**.
     #[must_use]
-    pub fn temperature(value: f64) -> Self {
+    pub const fn temperature(value: f64) -> Self {
         Self::new(HumidAirParam::T, value)
     }
 
     /// Water mole fraction **\[mol water/mol humid air\]**.
     #[must_use]
-    pub fn water_mole_fraction(value: f64) -> Self {
+    pub const fn water_mole_fraction(value: f64) -> Self {
         Self::new(HumidAirParam::PsiW, value)
     }
 
     /// Partial pressure of water vapor **\[Pa\]**.
     #[must_use]
-    pub fn water_partial_pressure(value: f64) -> Self {
+    pub const fn water_partial_pressure(value: f64) -> Self {
         Self::new(HumidAirParam::Pw, value)
     }
 
     /// Wet-bulb temperature **\[K\]**.
     #[must_use]
-    pub fn wet_bulb_temperature(value: f64) -> Self {
+    pub const fn wet_bulb_temperature(value: f64) -> Self {
         Self::new(HumidAirParam::TWetBulb, value)
     }
 }

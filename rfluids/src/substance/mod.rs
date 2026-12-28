@@ -270,7 +270,7 @@ impl Substance {
 
     /// Returns `true` if the substance is pure or pseudo-pure.
     #[must_use]
-    pub fn is_pure(&self) -> bool {
+    pub const fn is_pure(&self) -> bool {
         matches!(self, Substance::Pure(_) | Substance::IncompPure(_))
     }
 
