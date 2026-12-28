@@ -17,12 +17,14 @@ macro_rules! test_input {
         #[test]
         fn $name() {
             // Given
+            const CONST_SUT: $crate::io::Input<$type> = $crate::io::Input::<$type>::$name(42.0);
             let sut = $crate::io::Input::<$type>::$name(42.0);
 
             // When
             let (key, value) = (sut.key(), sut.value());
 
             // Then
+            assert_eq!(sut, CONST_SUT);
             assert_eq!(key, $type::$key);
             assert_eq!(value, 42.0);
         }
@@ -31,12 +33,14 @@ macro_rules! test_input {
         #[test]
         fn $name() {
             // Given
+            const CONST_SUT: $crate::io::Input<$type> = $crate::io::Input::<$type>::$name(42.0);
             let sut = $crate::io::Input::<$type>::$name(42.0);
 
             // When
             let (key, value) = (sut.key(), sut.value());
 
             // Then
+            assert_eq!(sut, CONST_SUT);
             assert_eq!(key, $type::$key);
             assert_eq!(value, 1.0 / 42.0);
         }

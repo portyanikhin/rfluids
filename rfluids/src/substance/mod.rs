@@ -694,6 +694,20 @@ mod tests {
         assert_eq!(res, expected);
     }
 
+    #[test]
+    fn is_pure_const() {
+        // Given
+        const PURE: Substance = Substance::Pure(Pure::Water);
+        const INCOMP_PURE: Substance = Substance::IncompPure(IncompPure::Water);
+        const PREDEFINED_MIX: Substance = Substance::PredefinedMix(PredefinedMix::R444A);
+
+        // When
+        const RES: [bool; 3] = [PURE.is_pure(), INCOMP_PURE.is_pure(), PREDEFINED_MIX.is_pure()];
+
+        // Then
+        assert_eq!(RES, [true, true, false]);
+    }
+
     #[rstest]
     #[case(Pure::Water, vec!["water", "WATER", "H2O", "h2o", "R718"])]
     #[case(IncompPure::Water,  vec!["water", "WATER", "H2O", "h2o", "R718"])]
