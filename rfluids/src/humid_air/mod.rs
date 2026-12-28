@@ -38,6 +38,15 @@ pub type OutputResult<T> = Result<T, HumidAirOutputError>;
 ///
 /// Properties are calculated in accordance with **ASHRAE RP-1485**.
 ///
+/// # State Validation
+///
+/// [`HumidAir::in_state`] and [`HumidAir::update`] eagerly validate inputs and the resulting
+/// thermodynamic state via `CoolProp` before transitioning to or updating `HumidAir<Defined>`.
+/// Individual property getters may still return [`HumidAirOutputError`] on valid extreme states
+/// where a specific property is undefined or fails to converge (for example,
+/// [`wet_bulb_temperature`](HumidAir::wet_bulb_temperature) at very high pressures or
+/// supersaturated conditions).
+///
 /// # Thread Safety
 ///
 /// [`HumidAir`] implements [`Send`] and [`Sync`], so shared references (`&HumidAir`) can be

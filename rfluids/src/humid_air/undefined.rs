@@ -21,7 +21,8 @@ impl HumidAir<Undefined> {
     ///
     /// # Errors
     ///
-    /// Returns a [`HumidAirStateError`](crate::humid_air::HumidAirStateError) for invalid inputs.
+    /// Returns a [`HumidAirStateError`](crate::humid_air::HumidAirStateError)
+    /// for invalid/unsupported inputs or invalid state.
     ///
     /// # Examples
     ///
