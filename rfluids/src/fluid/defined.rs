@@ -573,9 +573,18 @@ impl Fluid {
     /// ```
     /// use rfluids::prelude::*;
     ///
-    /// let water = Fluid::from(Pure::Water)
-    ///     .specify_phase(Phase::Liquid)?
+    /// let mut water = Fluid::from(Pure::Water)
     ///     .in_state(FluidInput::pressure(101_325.0), FluidInput::temperature(293.15))?;
+    /// assert_eq!(water.phase(), Phase::Liquid);
+    ///
+    /// // Impose a phase hint for future state updates without invalidating cached outputs
+    /// water.specify_phase(Phase::Gas)?;
+    /// assert_eq!(water.specified_phase(), Phase::Gas);
+    /// assert_eq!(water.phase(), Phase::Liquid);
+    ///
+    /// // Subsequent updates use the imposed phase hint
+    /// water.update(FluidInput::pressure(101_325.0), FluidInput::temperature(423.15))?;
+    /// assert_eq!(water.phase(), Phase::Gas);
     /// # Ok::<(), rfluids::Error>(())
     /// ```
     ///
@@ -596,10 +605,17 @@ impl Fluid {
     /// ```
     /// use rfluids::prelude::*;
     ///
-    /// let water = Fluid::from(Pure::Water)
-    ///     .specify_phase(Phase::Gas)?
-    ///     .unspecify_phase()
+    /// let mut water = Fluid::from(Pure::Water)
+    ///     .specify_phase(Phase::Liquid)?
     ///     .in_state(FluidInput::pressure(101_325.0), FluidInput::temperature(293.15))?;
+    /// assert_eq!(water.specified_phase(), Phase::Liquid);
+    ///
+    /// // Clear the imposed phase hint so CoolProp determines the phase automatically
+    /// water
+    ///     .unspecify_phase()
+    ///     .update(FluidInput::pressure(101_325.0), FluidInput::temperature(423.15))?;
+    /// assert_eq!(water.specified_phase(), Phase::NotImposed);
+    /// assert_eq!(water.phase(), Phase::Gas);
     /// # Ok::<(), rfluids::Error>(())
     /// ```
     ///
@@ -661,6 +677,17 @@ impl Fluid {
     }
 
     /// Returns a new instance in the specified thermodynamic state.
+    ///
+    /// The new instance preserves the substance, backend, imposed phase hint
+    /// ([`specified_phase`](Fluid::specified_phase)), and cached trivial outputs,
+    /// while initializing a fresh underlying [`AbstractState`](crate::native::AbstractState).
+    ///
+    /// # Performance
+    ///
+    /// Creating a new [`AbstractState`](crate::native::AbstractState) can be expensive,
+    /// especially for mixtures and tabular backends (`TTSE`, `BICUBIC`, `SVDSBTL`).
+    /// For repeated state calculations (e.g., in loops or solvers), prefer
+    /// [`Fluid::update`](crate::fluid::Fluid::update) to reuse the existing handle in place.
     ///
     /// # Arguments
     ///
