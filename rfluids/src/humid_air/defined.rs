@@ -246,6 +246,8 @@ impl HumidAir {
 
     /// Updates the thermodynamic state in place and returns a mutable reference to itself.
     ///
+    /// If validation fails, the previous state and cached outputs remain unchanged.
+    ///
     /// # Arguments
     ///
     /// - `input1` -- first input property
@@ -254,7 +256,8 @@ impl HumidAir {
     ///
     /// # Errors
     ///
-    /// Returns a [`HumidAirStateError`](crate::humid_air::HumidAirStateError) for invalid inputs.
+    /// Returns a [`HumidAirStateError`](crate::humid_air::HumidAirStateError)
+    /// for invalid/unsupported inputs or invalid state.
     ///
     /// # Examples
     ///
@@ -317,7 +320,8 @@ impl HumidAir {
     ///
     /// # Errors
     ///
-    /// Returns a [`HumidAirStateError`](crate::humid_air::HumidAirStateError) for invalid inputs.
+    /// Returns a [`HumidAirStateError`](crate::humid_air::HumidAirStateError)
+    /// for invalid/unsupported inputs or invalid state.
     ///
     /// # Examples
     ///
