@@ -516,14 +516,84 @@ mod tests {
     }
 
     #[rstest]
-    fn update_invalid_state(ctx: Context) {
+    #[case(
+        HumidAirInput::pressure(-1.0),
+        HumidAirInput::temperature(-1.0),
+        HumidAirInput::rel_humidity(1.5)
+    )]
+    #[case(
+        HumidAirInput::enthalpy(1e9),
+        HumidAirInput::pressure(101_325.0),
+        HumidAirInput::rel_humidity(2.0)
+    )]
+    #[case(
+        HumidAirInput::pressure(101_325.0),
+        HumidAirInput::temperature(293.15),
+        HumidAirInput::abs_humidity(-0.1)
+    )]
+    fn update_invalid_state(
+        ctx: Context,
+        #[case] input1: HumidAirInput,
+        #[case] input2: HumidAirInput,
+        #[case] input3: HumidAirInput,
+    ) {
         // Given
-        let Context { temperature, relative_humidity, valid, .. } = ctx;
-        let negative_pressure = HumidAirInput::pressure(-1.0);
+        let Context { valid, .. } = ctx;
         let mut sut = ctx.sut(valid);
 
         // When
-        let res = sut.update(negative_pressure, temperature, relative_humidity);
+        let res = sut.update(input1, input2, input3);
+
+        // Then
+        assert!(matches!(res, Err(HumidAirStateError::UpdateFailed(_))));
+    }
+
+    #[rstest]
+    fn update_invalid_state_previous_state(ctx: Context) {
+        // Given
+        let Context { valid, .. } = ctx;
+        let mut sut = ctx.sut(valid);
+        let expected_enthalpy = sut.enthalpy().unwrap();
+        let expected_request = sut.update_request;
+        let expected_outputs = sut.outputs.clone();
+
+        // When
+        let res = sut.update(
+            HumidAirInput::pressure(-1.0),
+            HumidAirInput::temperature(-1.0),
+            HumidAirInput::rel_humidity(1.5),
+        );
+
+        // Then
+        assert!(matches!(res, Err(HumidAirStateError::UpdateFailed(_))));
+        assert_eq!(sut.update_request, expected_request);
+        assert_eq!(sut.outputs, expected_outputs);
+        assert_eq!(sut.enthalpy(), Ok(expected_enthalpy));
+    }
+
+    #[rstest]
+    #[case(
+        HumidAirInput::temperature(293.15),
+        HumidAirInput::rel_humidity(0.5),
+        HumidAirInput::abs_humidity(0.007)
+    )]
+    #[case(
+        HumidAirInput::pressure(101_325.0),
+        HumidAirInput::enthalpy_da(38_622.8),
+        HumidAirInput::entropy_da(139.97)
+    )]
+    fn update_unsupported_inputs(
+        ctx: Context,
+        #[case] input1: HumidAirInput,
+        #[case] input2: HumidAirInput,
+        #[case] input3: HumidAirInput,
+    ) {
+        // Given
+        let Context { valid, .. } = ctx;
+        let mut sut = ctx.sut(valid);
+
+        // When
+        let res = sut.update(input1, input2, input3);
 
         // Then
         assert!(matches!(res, Err(HumidAirStateError::UpdateFailed(_))));
@@ -570,14 +640,61 @@ mod tests {
     }
 
     #[rstest]
-    fn in_state_invalid_state(ctx: Context) {
+    #[case(
+        HumidAirInput::pressure(-1.0),
+        HumidAirInput::temperature(-1.0),
+        HumidAirInput::rel_humidity(1.5)
+    )]
+    #[case(
+        HumidAirInput::enthalpy(1e9),
+        HumidAirInput::pressure(101_325.0),
+        HumidAirInput::rel_humidity(2.0)
+    )]
+    #[case(
+        HumidAirInput::pressure(101_325.0),
+        HumidAirInput::temperature(293.15),
+        HumidAirInput::abs_humidity(-0.1)
+    )]
+    fn in_state_invalid_state(
+        ctx: Context,
+        #[case] input1: HumidAirInput,
+        #[case] input2: HumidAirInput,
+        #[case] input3: HumidAirInput,
+    ) {
         // Given
-        let Context { temperature, relative_humidity, valid, .. } = ctx;
-        let negative_pressure = HumidAirInput::pressure(-1.0);
+        let Context { valid, .. } = ctx;
         let sut = ctx.sut(valid);
 
         // When
-        let res = sut.in_state(negative_pressure, temperature, relative_humidity);
+        let res = sut.in_state(input1, input2, input3);
+
+        // Then
+        assert!(matches!(res, Err(HumidAirStateError::UpdateFailed(_))));
+    }
+
+    #[rstest]
+    #[case(
+        HumidAirInput::temperature(293.15),
+        HumidAirInput::rel_humidity(0.5),
+        HumidAirInput::abs_humidity(0.007)
+    )]
+    #[case(
+        HumidAirInput::pressure(101_325.0),
+        HumidAirInput::enthalpy_da(38_622.8),
+        HumidAirInput::entropy_da(139.97)
+    )]
+    fn in_state_unsupported_inputs(
+        ctx: Context,
+        #[case] input1: HumidAirInput,
+        #[case] input2: HumidAirInput,
+        #[case] input3: HumidAirInput,
+    ) {
+        // Given
+        let Context { valid, .. } = ctx;
+        let sut = ctx.sut(valid);
+
+        // When
+        let res = sut.in_state(input1, input2, input3);
 
         // Then
         assert!(matches!(res, Err(HumidAirStateError::UpdateFailed(_))));

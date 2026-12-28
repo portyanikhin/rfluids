@@ -61,6 +61,78 @@ mod tests {
     use rstest::*;
 
     use super::*;
+    use crate::test::assert_relative_eq;
+
+    #[rstest]
+    #[case(
+        (
+            HumidAirInput::pressure(101_325.0),
+            HumidAirInput::temperature(293.15),
+            HumidAirInput::rel_humidity(0.5),
+        ),
+        HumidAirParam::W,
+        7.293_697_701_992_549e-3
+    )]
+    #[case(
+        (
+            HumidAirInput::pressure(101_325.0),
+            HumidAirInput::abs_humidity(7.293_697_701_992_549e-3),
+            HumidAirInput::rel_humidity(0.5),
+        ),
+        HumidAirParam::T,
+        293.15
+    )]
+    #[case(
+        (
+            HumidAirInput::pressure(101_325.0),
+            HumidAirInput::temperature(293.15),
+            HumidAirInput::abs_humidity(7.293_697_701_992_549e-3),
+        ),
+        HumidAirParam::PsiW,
+        1.159_130_506_217_982_9e-2
+    )]
+    fn probe(
+        #[case] inputs: (HumidAirInput, HumidAirInput, HumidAirInput),
+        #[case] expected_key: HumidAirParam,
+        #[case] expected_value: f64,
+    ) {
+        // Given
+        let sut = HumidAirUpdateRequest::try_from(inputs).unwrap();
+
+        // When
+        let (key, value) = sut.probe().unwrap();
+
+        // Then
+        assert_eq!(key, expected_key);
+        assert_relative_eq!(value, expected_value);
+    }
+
+    #[rstest]
+    #[case((
+        HumidAirInput::temperature(293.15),
+        HumidAirInput::abs_humidity(7.293_697_701_992_549e-3),
+        HumidAirInput::rel_humidity(0.5),
+    ))]
+    #[case((
+        HumidAirInput::pressure(-1.0),
+        HumidAirInput::temperature(-1.0),
+        HumidAirInput::rel_humidity(1.5),
+    ))]
+    #[case((
+        HumidAirInput::enthalpy(1e9),
+        HumidAirInput::pressure(101_325.0),
+        HumidAirInput::rel_humidity(2.0),
+    ))]
+    fn probe_invalid_state(#[case] inputs: (HumidAirInput, HumidAirInput, HumidAirInput)) {
+        // Given
+        let sut = HumidAirUpdateRequest::try_from(inputs).unwrap();
+
+        // When
+        let res = sut.probe();
+
+        // Then
+        assert!(res.is_err());
+    }
 
     #[test]
     fn try_from_valid_inputs_with_invariant_order() {
