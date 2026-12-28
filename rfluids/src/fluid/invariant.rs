@@ -318,6 +318,5 @@ impl<S: StateVariant> Fluid<S> {
         cached_output(&self.trivial_outputs, &self.backend, key, |_| {
             FluidOutputError::UnavailableTrivialOutput(key)
         })
-        .and_then(|value| guard(key.into(), value, f64::is_finite))
     }
 }

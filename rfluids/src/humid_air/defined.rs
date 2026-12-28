@@ -383,7 +383,6 @@ impl HumidAir {
 
     fn output(&self, key: HumidAirParam) -> OutputResult<f64> {
         cached_output(&self.outputs, key, self.update_request.unwrap())
-            .and_then(|value| guard(key, value, f64::is_finite))
     }
 }
 

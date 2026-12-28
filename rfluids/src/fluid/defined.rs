@@ -757,7 +757,6 @@ impl Fluid {
         cached_output(&self.outputs, &self.backend, key, |e| {
             FluidOutputError::CalculationFailed(key, e)
         })
-        .and_then(|value| guard(key.into(), value, f64::is_finite))
     }
 }
 
