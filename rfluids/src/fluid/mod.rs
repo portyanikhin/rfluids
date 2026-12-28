@@ -290,7 +290,7 @@ impl TryFrom<SubstanceWithBackend> for Fluid<Undefined> {
     /// - [`Fluid::builder`]
     /// - [`SubstanceWithBackend`]
     fn try_from(value: SubstanceWithBackend) -> Result<Self, Self::Error> {
-        Self::builder().substance(value.substance).with_backend(value.backend).build()
+        Self::builder().substance(value.substance).backend(value.backend).build()
     }
 }
 

@@ -707,7 +707,7 @@ impl Fluid {
     pub fn in_state(&self, input1: FluidInput, input2: FluidInput) -> StateResult<Self> {
         let mut fluid = Fluid::builder()
             .substance(self.substance.clone())
-            .with_backend(self.backend_variant)
+            .backend(self.backend_variant)
             .build()
             .unwrap();
         if self.specified_phase != Phase::NotImposed {
@@ -740,7 +740,7 @@ impl Clone for Fluid {
         let inputs: (FluidInput, FluidInput) = request.into();
         let mut fluid = Fluid::builder()
             .substance(self.substance.clone())
-            .with_backend(self.backend_variant)
+            .backend(self.backend_variant)
             .build()
             .unwrap();
         if request.phase != Phase::NotImposed {
@@ -816,7 +816,7 @@ mod tests {
         type Sut = Fluid;
 
         fn sut(&self, (substance, backend): (S, B)) -> Self::Sut {
-            self.sut(Fluid::builder().substance(substance).with_backend(backend).build().unwrap())
+            self.sut(Fluid::builder().substance(substance).backend(backend).build().unwrap())
         }
     }
 

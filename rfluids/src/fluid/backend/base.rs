@@ -16,7 +16,7 @@ use super::{Backend, TabularMethod};
 /// ```
 /// use rfluids::prelude::*;
 ///
-/// let water = Fluid::builder().substance(Pure::Water).with_backend(BaseBackend::If97).build()?;
+/// let water = Fluid::builder().substance(Pure::Water).backend(BaseBackend::If97).build()?;
 ///
 /// assert_eq!(water.backend().name(), "IF97");
 /// # Ok::<(), rfluids::Error>(())
@@ -182,7 +182,7 @@ impl BaseBackend {
     /// use rfluids::prelude::*;
     ///
     /// let backend = BaseBackend::Heos.with(TabularMethod::Ttse);
-    /// let water = Fluid::builder().substance(Pure::Water).with_backend(backend).build()?;
+    /// let water = Fluid::builder().substance(Pure::Water).backend(backend).build()?;
     ///
     /// assert_eq!(water.backend().name(), "TTSE&HEOS");
     /// # Ok::<(), rfluids::Error>(())
