@@ -20,8 +20,8 @@ pub enum CustomMixKind {
 /// `CoolProp` custom mixture.
 ///
 /// Create instances via [`CustomMix::mole_based`] or [`CustomMix::mass_based`],
-/// which validate that at least two unique components are provided, with fractions
-/// strictly in `(0, 1)` that sum to `1`.
+/// which validate that at least two unique components are provided without duplicates,
+/// with fractions strictly in `(0, 1)` that sum to `1`.
 ///
 /// # Examples
 ///
@@ -48,50 +48,60 @@ impl CustomMix {
     ///
     /// # Arguments
     ///
-    /// - `components` -- any type convertible into a hash map of components and their _mole_
-    ///   fractions **\[dimensionless, exclusive between 0 and 1\]**
+    /// - `components` -- any type convertible into an iterator of `(Pure, f64)` pairs specifying
+    ///   unique components and their _mole_ fractions **\[dimensionless, exclusive between 0 and
+    ///   1\]**
     ///
     /// # Errors
     ///
-    /// Returns a [`CustomMixError`] for invalid inputs.
+    /// Returns a [`CustomMixError`] if fewer than two components are provided, any component is
+    /// duplicated, any fraction is not strictly in `(0, 1)`, or the fractions do not sum to `1`.
     ///
     /// # Examples
     ///
     /// ```
     /// use rfluids::prelude::*;
     ///
-    /// let mole_based = CustomMix::mole_based([(Pure::Water, 0.8), (Pure::Ethanol, 0.2)]);
-    /// assert!(mole_based.is_ok());
+    /// let from_array = CustomMix::mole_based([(Pure::Water, 0.8), (Pure::Ethanol, 0.2)]);
+    /// assert!(from_array.is_ok());
+    ///
+    /// let from_vec = CustomMix::mole_based(vec![(Pure::Water, 0.8), (Pure::Ethanol, 0.2)]);
+    /// assert_eq!(from_vec, from_array);
     /// ```
-    pub fn mole_based(components: impl Into<HashMap<Pure, f64>>) -> Result<Self, CustomMixError> {
-        let components = components.into();
-        Self::validate(&components)?;
-        Ok(Self { kind: CustomMixKind::MoleBased, components })
+    pub fn mole_based(
+        components: impl IntoIterator<Item = (Pure, f64)>,
+    ) -> Result<Self, CustomMixError> {
+        Self::new(CustomMixKind::MoleBased, components)
     }
 
     /// Creates and returns a new mass-based [`CustomMix`] instance.
     ///
     /// # Arguments
     ///
-    /// - `components` -- any type convertible into a hash map of components and their _mass_
-    ///   fractions **\[dimensionless, exclusive between 0 and 1\]**
+    /// - `components` -- any type convertible into an iterator of `(Pure, f64)` pairs specifying
+    ///   unique components and their _mass_ fractions **\[dimensionless, exclusive between 0 and
+    ///   1\]**
     ///
     /// # Errors
     ///
-    /// Returns a [`CustomMixError`] for invalid inputs.
+    /// Returns a [`CustomMixError`] if fewer than two components are provided, any component is
+    /// duplicated, any fraction is not strictly in `(0, 1)`, or the fractions do not sum to `1`.
     ///
     /// # Examples
     ///
     /// ```
     /// use rfluids::prelude::*;
     ///
-    /// let mass_based = CustomMix::mass_based([(Pure::Water, 0.6), (Pure::Ethanol, 0.4)]);
-    /// assert!(mass_based.is_ok());
+    /// let from_array = CustomMix::mass_based([(Pure::Water, 0.6), (Pure::Ethanol, 0.4)]);
+    /// assert!(from_array.is_ok());
+    ///
+    /// let from_vec = CustomMix::mass_based(vec![(Pure::Water, 0.6), (Pure::Ethanol, 0.4)]);
+    /// assert_eq!(from_vec, from_array);
     /// ```
-    pub fn mass_based(components: impl Into<HashMap<Pure, f64>>) -> Result<Self, CustomMixError> {
-        let components = components.into();
-        Self::validate(&components)?;
-        Ok(Self { kind: CustomMixKind::MassBased, components })
+    pub fn mass_based(
+        components: impl IntoIterator<Item = (Pure, f64)>,
+    ) -> Result<Self, CustomMixError> {
+        Self::new(CustomMixKind::MassBased, components)
     }
 
     /// Converts to a mole-based [`CustomMix`]
@@ -170,6 +180,21 @@ impl CustomMix {
         components
     }
 
+    fn new(
+        kind: CustomMixKind,
+        components: impl IntoIterator<Item = (Pure, f64)>,
+    ) -> Result<Self, CustomMixError> {
+        let iter = components.into_iter();
+        let mut map = HashMap::with_capacity(iter.size_hint().0);
+        for (pure, fraction) in iter {
+            if map.insert(pure, fraction).is_some() {
+                return Err(CustomMixError::DuplicateComponent(pure));
+            }
+        }
+        Self::validate(&map)?;
+        Ok(Self { kind, components: map })
+    }
+
     fn validate(components: &HashMap<Pure, f64>) -> Result<(), CustomMixError> {
         if components.len() < 2 {
             return Err(CustomMixError::NotEnoughComponents);
@@ -226,6 +251,10 @@ pub enum CustomMixError {
     #[error("at least 2 unique components must be provided")]
     NotEnoughComponents,
 
+    /// Some of the specified components are duplicated.
+    #[error("component `{0:?}` is specified more than once")]
+    DuplicateComponent(Pure),
+
     /// Some of the specified fractions are invalid.
     #[error("all of the specified fractions must be exclusive between 0 and 1")]
     InvalidFraction,
@@ -237,6 +266,8 @@ pub enum CustomMixError {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::VecDeque;
+
     use approx::relative_eq;
     use rstest::*;
 
@@ -245,7 +276,12 @@ mod tests {
     #[rstest]
     #[case([(Pure::Water, 0.6), (Pure::Ethanol, 0.4)])]
     #[case([(Pure::R32, 0.5), (Pure::R125, 0.5)])]
-    fn new_valid_components(#[case] components: impl Into<HashMap<Pure, f64>> + Clone) {
+    #[case(vec![(Pure::Water, 0.6), (Pure::Ethanol, 0.4)])]
+    #[case(VecDeque::from([(Pure::Water, 0.6), (Pure::Ethanol, 0.4)]))]
+    #[case(HashMap::from([(Pure::Water, 0.6), (Pure::Ethanol, 0.4)]))]
+    #[case([(Pure::Water, 60.0), (Pure::Ethanol, 40.0)].into_iter().map(|(p, f)| (p, f / 100.0)))]
+    #[case([Pure::Water, Pure::Ethanol].into_iter().zip([0.6, 0.4]))]
+    fn new_valid_components(#[case] components: impl IntoIterator<Item = (Pure, f64)> + Clone) {
         // When
         let res1 = CustomMix::mole_based(components.clone());
         let res2 = CustomMix::mass_based(components);
@@ -256,10 +292,19 @@ mod tests {
     }
 
     #[rstest]
+    #[case(std::iter::empty::<(Pure, f64)>(), CustomMixError::NotEnoughComponents)]
     #[case([(Pure::Water, 0.6)], CustomMixError::NotEnoughComponents)]
     #[case(
         [(Pure::Water, 0.5), (Pure::Water, 0.5)],
-        CustomMixError::NotEnoughComponents
+        CustomMixError::DuplicateComponent(Pure::Water)
+    )]
+    #[case(
+        [(Pure::Water, 0.9), (Pure::Water, 0.6), (Pure::Ethanol, 0.4)],
+        CustomMixError::DuplicateComponent(Pure::Water)
+    )]
+    #[case(
+        [(Pure::Water, 0.3), (Pure::Ethanol, 0.4), (Pure::Water, 0.3)],
+        CustomMixError::DuplicateComponent(Pure::Water)
     )]
     #[case(
         [(Pure::R32, -0.5), (Pure::R125, 0.5)],
@@ -302,7 +347,7 @@ mod tests {
         CustomMixError::InvalidFractionsSum
     )]
     fn new_invalid_components(
-        #[case] components: impl Into<HashMap<Pure, f64>> + Clone,
+        #[case] components: impl IntoIterator<Item = (Pure, f64)> + Clone,
         #[case] expected: CustomMixError,
     ) {
         // When
@@ -312,6 +357,18 @@ mod tests {
         // Then
         assert_eq!(res1, Err(expected.clone()));
         assert_eq!(res2, Err(expected));
+    }
+
+    #[test]
+    fn duplicate_component_display() {
+        // Given
+        let sut = CustomMixError::DuplicateComponent(Pure::Water);
+
+        // When
+        let res = sut.to_string();
+
+        // Then
+        assert_eq!(res, "component `Water` is specified more than once");
     }
 
     #[test]
