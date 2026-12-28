@@ -255,4 +255,18 @@ mod tests {
         assert!(res1.is_err());
         assert!(res2.is_err());
     }
+
+    #[test]
+    fn with() {
+        // Given
+        const CONST_BACKEND: Backend = BaseBackend::Heos.with(TabularMethod::Ttse);
+        let sut = BaseBackend::Heos;
+
+        // When
+        let res = sut.with(TabularMethod::Ttse);
+
+        // Then
+        assert_eq!(res, CONST_BACKEND);
+        assert_eq!(res, Backend::Tabular { base: BaseBackend::Heos, method: TabularMethod::Ttse });
+    }
 }
