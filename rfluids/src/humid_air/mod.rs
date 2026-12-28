@@ -75,6 +75,10 @@ pub enum HumidAirStateError {
     /// Some of the specified input value is infinite or NaN.
     #[error("input values must be finite")]
     InvalidInputValue,
+
+    /// Failed to update the humid air state due to unsupported inputs or invalid state.
+    #[error("failed to update the humid air state: {0}")]
+    UpdateFailed(#[from] CoolPropError),
 }
 
 /// Error during calculation of the [`HumidAir`] output parameter value.

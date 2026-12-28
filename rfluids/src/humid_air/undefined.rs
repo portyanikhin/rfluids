@@ -176,6 +176,20 @@ mod tests {
         assert_eq!(res, Err(HumidAirStateError::InvalidInputValue));
     }
 
+    #[rstest]
+    fn in_state_invalid_state(ctx: Context) {
+        // Given
+        let Context { temperature, rel_humidity, .. } = ctx;
+        let negative_pressure = HumidAirInput::pressure(-1.0);
+        let sut = HumidAir::new();
+
+        // When
+        let res = sut.in_state(negative_pressure, temperature, rel_humidity);
+
+        // Then
+        assert!(matches!(res, Err(HumidAirStateError::UpdateFailed(_))));
+    }
+
     #[test]
     fn clone() {
         // Given
