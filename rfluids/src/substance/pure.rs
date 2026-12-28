@@ -1,5 +1,7 @@
 // cSpell:disable
 
+use crate::{config, io::SubstanceParam, native::CoolProp};
+
 /// `CoolProp` pure or pseudo-pure substances.
 ///
 /// # Examples
@@ -15,6 +17,15 @@
 /// assert_eq!(Pure::Water.to_string(), "Water");
 /// assert_eq!(Pure::from_str("Water"), Ok(Pure::Water));
 /// assert_eq!(Pure::try_from("H2O"), Ok(Pure::Water));
+/// ```
+///
+/// Querying substance metadata:
+///
+/// ```
+/// use rfluids::prelude::*;
+///
+/// assert_eq!(Pure::Water.cas().as_deref(), Some("7732-18-5"));
+/// assert_eq!(Pure::Water.formula().as_deref(), Some("H_{2}O_{1}"));
 /// ```
 ///
 /// # See Also
@@ -1371,6 +1382,151 @@ pub enum Pure {
     Xenon,
 }
 
+impl Pure {
+    /// Aliases.
+    #[must_use]
+    pub fn aliases(&self) -> Vec<String> {
+        let sep = config::get().list_punctuation;
+        CoolProp::get_substance_param(self, SubstanceParam::Aliases)
+            .map(|aliases| aliases.split(sep).map(|s| s.trim().to_string()).collect())
+            .unwrap_or_default()
+    }
+
+    /// Name used in `REFPROP`.
+    ///
+    /// Returns [`None`] if not available for this substance.
+    #[must_use]
+    pub fn refprop_name(&self) -> Option<String> {
+        self.metadata_param(SubstanceParam::RefpropName)
+    }
+
+    /// Chemical Abstracts Service (CAS) registry number.
+    ///
+    /// Returns [`None`] if not available for this substance.
+    #[must_use]
+    pub fn cas(&self) -> Option<String> {
+        self.metadata_param(SubstanceParam::Cas)
+            .filter(|cas| !cas.to_ascii_lowercase().ends_with(".ppf"))
+    }
+
+    /// International Chemical Identifier (InChI).
+    ///
+    /// Returns [`None`] if not available for this substance.
+    #[must_use]
+    pub fn inchi(&self) -> Option<String> {
+        self.metadata_param(SubstanceParam::Inchi)
+    }
+
+    /// Hashed version of the International Chemical Identifier (InChIKey).
+    ///
+    /// Returns [`None`] if not available for this substance.
+    #[must_use]
+    pub fn inchi_key(&self) -> Option<String> {
+        self.metadata_param(SubstanceParam::InchiKey)
+    }
+
+    /// [`ChemSpider`](https://www.chemspider.com/) identifier.
+    ///
+    /// Returns [`None`] if not available for this substance.
+    #[must_use]
+    pub fn chemspider_id(&self) -> Option<String> {
+        self.metadata_param(SubstanceParam::ChemSpiderId)
+    }
+
+    /// Simplified Molecular Input Line Entry System (SMILES) string.
+    ///
+    /// Returns [`None`] if not available for this substance.
+    #[must_use]
+    pub fn smiles(&self) -> Option<String> {
+        self.metadata_param(SubstanceParam::Smiles)
+    }
+
+    /// ASHRAE Standard 34 safety rating.
+    ///
+    /// Returns [`None`] if not available for this substance.
+    #[must_use]
+    pub fn ashrae34(&self) -> Option<String> {
+        self.metadata_param(SubstanceParam::Ashrae34)
+    }
+
+    /// URL to a `2D` molecular structure image.
+    ///
+    /// Returns [`None`] if not available for this substance.
+    #[must_use]
+    pub fn two_d_png_url(&self) -> Option<String> {
+        self.metadata_param(SubstanceParam::TwoDPngUrl).filter(|url| !url.ends_with("id=-1"))
+    }
+
+    /// Equation of state BibTeX key.
+    ///
+    /// Returns [`None`] if not available for this substance.
+    #[must_use]
+    pub fn bibtex_eos(&self) -> Option<String> {
+        self.metadata_param(SubstanceParam::BibtexEos)
+    }
+
+    /// Ideal gas specific heat equation BibTeX key.
+    ///
+    /// Returns [`None`] if not available for this substance.
+    #[must_use]
+    pub fn bibtex_ideal_gas_specific_heat(&self) -> Option<String> {
+        self.metadata_param(SubstanceParam::BibtexCp0)
+    }
+
+    /// Thermal conductivity equation BibTeX key.
+    ///
+    /// Returns [`None`] if not available for this substance.
+    #[must_use]
+    pub fn bibtex_conductivity(&self) -> Option<String> {
+        self.metadata_param(SubstanceParam::BibtexConductivity)
+    }
+
+    /// Melting line equation BibTeX key.
+    ///
+    /// Returns [`None`] if not available for this substance.
+    #[must_use]
+    pub fn bibtex_melting_line(&self) -> Option<String> {
+        self.metadata_param(SubstanceParam::BibtexMeltingLine)
+    }
+
+    /// Surface tension equation BibTeX key.
+    ///
+    /// Returns [`None`] if not available for this substance.
+    #[must_use]
+    pub fn bibtex_surface_tension(&self) -> Option<String> {
+        self.metadata_param(SubstanceParam::BibtexSurfaceTension)
+    }
+
+    /// Viscosity equation BibTeX key.
+    ///
+    /// Returns [`None`] if not available for this substance.
+    #[must_use]
+    pub fn bibtex_viscosity(&self) -> Option<String> {
+        self.metadata_param(SubstanceParam::BibtexViscosity)
+    }
+
+    /// Chemical formula in LaTeX form.
+    ///
+    /// Returns [`None`] if not available for this substance.
+    #[must_use]
+    pub fn formula(&self) -> Option<String> {
+        self.metadata_param(SubstanceParam::Formula)
+    }
+
+    /// JSON representation of metadata as stored in `CoolProp`.
+    ///
+    /// Returns [`None`] if not available for this substance.
+    #[must_use]
+    pub fn metadata(&self) -> Option<String> {
+        CoolProp::get_substance_param(self, SubstanceParam::Metadata)
+    }
+
+    fn metadata_param(self, param: SubstanceParam) -> Option<String> {
+        CoolProp::get_substance_param(self, param)
+            .filter(|v| !matches!(v.as_str(), "N/A" | "UNKNOWN" | "?" | "-1"))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::str::FromStr;
@@ -1732,5 +1888,210 @@ mod tests {
         // Then
         assert!(res1.is_err());
         assert!(res2.is_err());
+    }
+
+    #[rstest]
+    #[case(Water, vec!["water", "WATER", "H2O", "h2o", "R718"])]
+    #[case(SES36, Vec::new())]
+    fn aliases(#[case] sut: Pure, #[case] expected: Vec<&str>) {
+        // When
+        let res = sut.aliases();
+
+        // Then
+        assert_eq!(res, expected);
+    }
+
+    #[rstest]
+    #[case(Water, Some("WATER"))]
+    #[case(R32, Some("R32"))]
+    #[case(Dichloroethane, None)]
+    #[case(SES36, None)]
+    fn refprop_name(#[case] sut: Pure, #[case] expected: Option<&str>) {
+        // When
+        let res = sut.refprop_name();
+
+        // Then
+        assert_eq!(res.as_deref(), expected);
+    }
+
+    #[rstest]
+    #[case(Water, Some("7732-18-5"))]
+    #[case(R32, Some("75-10-5"))]
+    #[case(Orthohydrogen, Some("1333-74-0o"))]
+    #[case(Air, None)]
+    #[case(SES36, None)]
+    fn cas(#[case] sut: Pure, #[case] expected: Option<&str>) {
+        // When
+        let res = sut.cas();
+
+        // Then
+        assert_eq!(res.as_deref(), expected);
+    }
+
+    #[rstest]
+    #[case(Water, Some("InChI=1S/H2O/h1H2"))]
+    #[case(R32, Some("InChI=1S/CH2F2/c2-1-3/h1H2"))]
+    #[case(Air, None)]
+    fn inchi(#[case] sut: Pure, #[case] expected: Option<&str>) {
+        // When
+        let res = sut.inchi();
+
+        // Then
+        assert_eq!(res.as_deref(), expected);
+    }
+
+    #[rstest]
+    #[case(Water, Some("XLYOFNOQVPJJNP-UHFFFAOYSA-N"))]
+    #[case(R32, Some("RWRIWBAIICGTTQ-UHFFFAOYSA-N"))]
+    #[case(Air, None)]
+    fn inchi_key(#[case] sut: Pure, #[case] expected: Option<&str>) {
+        // When
+        let res = sut.inchi_key();
+
+        // Then
+        assert_eq!(res.as_deref(), expected);
+    }
+
+    #[rstest]
+    #[case(Water, Some("937"))]
+    #[case(R32, Some("6105"))]
+    #[case(Air, None)]
+    #[case(R1132E, None)]
+    fn chemspider_id(#[case] sut: Pure, #[case] expected: Option<&str>) {
+        // When
+        let res = sut.chemspider_id();
+
+        // Then
+        assert_eq!(res.as_deref(), expected);
+    }
+
+    #[rstest]
+    #[case(Water, Some("O"))]
+    #[case(R32, Some("C(F)F"))]
+    #[case(Air, None)]
+    #[case(PropyleneGlycol, None)]
+    fn smiles(#[case] sut: Pure, #[case] expected: Option<&str>) {
+        // When
+        let res = sut.smiles();
+
+        // Then
+        assert_eq!(res.as_deref(), expected);
+    }
+
+    #[rstest]
+    #[case(Water, Some("A1"))]
+    #[case(R32, Some("A2"))]
+    #[case(Ethylbenzene, None)]
+    #[case(Acetone, None)]
+    #[case(Chlorine, None)]
+    fn ashrae34(#[case] sut: Pure, #[case] expected: Option<&str>) {
+        // When
+        let res = sut.ashrae34();
+
+        // Then
+        assert_eq!(res.as_deref(), expected);
+    }
+
+    #[rstest]
+    #[case(Water, Some("http://www.chemspider.com/ImagesHandler.ashx?id=937"))]
+    #[case(R32, Some("http://www.chemspider.com/ImagesHandler.ashx?id=6105"))]
+    #[case(Air, None)]
+    #[case(R1132E, None)]
+    fn two_d_png_url(#[case] sut: Pure, #[case] expected: Option<&str>) {
+        // When
+        let res = sut.two_d_png_url();
+
+        // Then
+        assert_eq!(res.as_deref(), expected);
+    }
+
+    #[rstest]
+    #[case(Water, Some("Wagner-JPCRD-2002"))]
+    #[case(R32, Some("TillnerRoth-JPCRD-1997"))]
+    fn bibtex_eos(#[case] sut: Pure, #[case] expected: Option<&str>) {
+        // When
+        let res = sut.bibtex_eos();
+
+        // Then
+        assert_eq!(res.as_deref(), expected);
+    }
+
+    #[rstest]
+    #[case(R13, Some("Platzer-BOOK-1990"))]
+    #[case(R32, None)]
+    fn bibtex_ideal_gas_specific_heat(#[case] sut: Pure, #[case] expected: Option<&str>) {
+        // When
+        let res = sut.bibtex_ideal_gas_specific_heat();
+
+        // Then
+        assert_eq!(res.as_deref(), expected);
+    }
+
+    #[rstest]
+    #[case(Water, Some("Huber-JPCRD-2012"))]
+    #[case(R32, Some("Huber-IECR-2003"))]
+    #[case(Acetone, None)]
+    fn bibtex_conductivity(#[case] sut: Pure, #[case] expected: Option<&str>) {
+        // When
+        let res = sut.bibtex_conductivity();
+
+        // Then
+        assert_eq!(res.as_deref(), expected);
+    }
+
+    #[rstest]
+    #[case(Water, Some("IAPWS-Melting-2011"))]
+    #[case(R32, None)]
+    fn bibtex_melting_line(#[case] sut: Pure, #[case] expected: Option<&str>) {
+        // When
+        let res = sut.bibtex_melting_line();
+
+        // Then
+        assert_eq!(res.as_deref(), expected);
+    }
+
+    #[rstest]
+    #[case(Water, Some("Mulero-JPCRD-2012"))]
+    #[case(R32, Some("Mulero-JPCRD-2012"))]
+    #[case(Air, None)]
+    fn bibtex_surface_tension(#[case] sut: Pure, #[case] expected: Option<&str>) {
+        // When
+        let res = sut.bibtex_surface_tension();
+
+        // Then
+        assert_eq!(res.as_deref(), expected);
+    }
+
+    #[rstest]
+    #[case(Water, Some("Huber-JPCRD-2009"))]
+    #[case(R32, Some("Bell-PURDUE-2016-ETA"))]
+    #[case(Acetone, None)]
+    fn bibtex_viscosity(#[case] sut: Pure, #[case] expected: Option<&str>) {
+        // When
+        let res = sut.bibtex_viscosity();
+
+        // Then
+        assert_eq!(res.as_deref(), expected);
+    }
+
+    #[rstest]
+    #[case(Water, Some("H_{2}O_{1}"))]
+    #[case(R32, Some("C_{1}F_{2}H_{2}"))]
+    #[case(Air, None)]
+    fn formula(#[case] sut: Pure, #[case] expected: Option<&str>) {
+        // When
+        let res = sut.formula();
+
+        // Then
+        assert_eq!(res.as_deref(), expected);
+    }
+
+    #[rstest]
+    fn metadata(#[values(Water, R32)] sut: Pure) {
+        // When
+        let res = sut.metadata();
+
+        // Then
+        assert!(res.is_some());
     }
 }

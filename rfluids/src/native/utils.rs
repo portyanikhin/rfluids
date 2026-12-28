@@ -139,6 +139,7 @@ impl CoolProp {
     /// - [CoolProp High-Level API](https://coolprop.org/coolprop/HighLevelAPI.html)
     /// - [Substance Information](https://coolprop.org/coolprop/HighLevelAPI.html#fluid-information)
     /// - [`CoolPropLib.h` Reference](https://coolprop.org/_static/doxygen/html/_cool_prop_2_cool_prop_lib_8h.html)
+    /// - [`Pure`](crate::substance::Pure)
     /// - [`Substance`](crate::substance::Substance)
     /// - [`SubstanceParam`](crate::io::SubstanceParam)
     #[must_use]
