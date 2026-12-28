@@ -417,7 +417,8 @@ mod tests {
         temperature: HumidAirInput,
         relative_humidity: HumidAirInput,
         valid: (HumidAirInput, HumidAirInput, HumidAirInput),
-        invalid: (HumidAirInput, HumidAirInput, HumidAirInput),
+        high_pressure: (HumidAirInput, HumidAirInput, HumidAirInput),
+        supersaturated: (HumidAirInput, HumidAirInput, HumidAirInput),
     }
 
     impl SutFactory<(HumidAirInput, HumidAirInput, HumidAirInput)> for Context {
@@ -440,37 +441,39 @@ mod tests {
             temperature,
             relative_humidity,
             valid: (altitude, temperature, relative_humidity),
-            invalid: (
-                HumidAirInput::pressure(-1.0),
-                HumidAirInput::temperature(-1.0),
-                HumidAirInput::rel_humidity(1.5),
-            ),
+            high_pressure: (HumidAirInput::pressure(9e6), temperature, relative_humidity),
+            supersaturated: (pressure, temperature, HumidAirInput::abs_humidity(1.0)),
         }
     }
 
-    test_output!(abs_humidity, valid: 7.293_697_701_992_549e-3, invalid: Err);
-    test_output!(density, valid: 1.199_359_276_772_349_3, invalid: Err);
-    test_output!(density_da, valid: 1.190_674_854_323_549_2, invalid: Err);
-    test_output!(compressibility, valid: 0.999_594_693_604_325_6, invalid: Err);
-    test_output!(conductivity, valid: 2.586_613_250_369_777_4e-2, invalid: Err);
-    test_output!(dew_temperature, valid: 282.424_425_814_578_2, invalid: Err);
-    test_output!(dynamic_viscosity, valid: 1.814_316_044_123_345e-5, invalid: Err);
-    test_output!(enthalpy, valid: 38_343.175_393_657_12, invalid: Err);
-    test_output!(enthalpy_da, valid: 38_622.838_923_912_93, invalid: Err);
-    test_output!(entropy, valid: 138.956_660_316_574_3, invalid: Err);
-    test_output!(entropy_da, valid: 139.970_168_190_601_87, invalid: Err);
-    test_output!(pressure, valid: 101_325.0, invalid: Err);
-    test_output!(rel_humidity, valid: 0.5, invalid: Err);
-    test_output!(specific_heat, valid: 1_012.467_815_774_874_7, invalid: Err);
-    test_output!(specific_heat_da, valid: 1_019.852_449_956_133_3, invalid: Err);
-    test_output!(specific_heat_const_volume, valid: 722.687_189_706_325_1, invalid: Err);
-    test_output!(specific_heat_const_volume_da, valid: 727.958_251_601_145_5, invalid: Err);
-    test_output!(specific_volume, valid: 0.833_778_517_719_182_3, invalid: Err);
-    test_output!(specific_volume_da, valid: 0.839_859_846_177_841_6, invalid: Err);
-    test_output!(temperature, valid: 293.15, invalid: Err);
-    test_output!(water_mole_fraction, valid: 1.159_130_506_217_982_9e-2, invalid: Err);
-    test_output!(water_partial_pressure, valid: 1_174.488_985_425_371, invalid: Err);
-    test_output!(wet_bulb_temperature, valid: 286.926_468_858_340_74, invalid: Err);
+    test_output!(abs_humidity, valid: 7.293_697_701_992_549e-3);
+    test_output!(density, valid: 1.199_359_276_772_349_3);
+    test_output!(density_da, valid: 1.190_674_854_323_549_2);
+    test_output!(compressibility, valid: 0.999_594_693_604_325_6);
+    test_output!(conductivity, valid: 2.586_613_250_369_777_4e-2);
+    test_output!(dew_temperature, valid: 282.424_425_814_578_2);
+    test_output!(dynamic_viscosity, valid: 1.814_316_044_123_345e-5);
+    test_output!(enthalpy, valid: 38_343.175_393_657_12);
+    test_output!(enthalpy_da, valid: 38_622.838_923_912_93);
+    test_output!(entropy, valid: 138.956_660_316_574_3);
+    test_output!(entropy_da, valid: 139.970_168_190_601_87);
+    test_output!(pressure, valid: 101_325.0);
+    test_output!(rel_humidity, valid: 0.5, supersaturated: Err);
+    test_output!(specific_heat, valid: 1_012.467_815_774_874_7);
+    test_output!(specific_heat_da, valid: 1_019.852_449_956_133_3);
+    test_output!(specific_heat_const_volume, valid: 722.687_189_706_325_1);
+    test_output!(specific_heat_const_volume_da, valid: 727.958_251_601_145_5);
+    test_output!(specific_volume, valid: 0.833_778_517_719_182_3);
+    test_output!(specific_volume_da, valid: 0.839_859_846_177_841_6);
+    test_output!(temperature, valid: 293.15);
+    test_output!(water_mole_fraction, valid: 1.159_130_506_217_982_9e-2);
+    test_output!(water_partial_pressure, valid: 1_174.488_985_425_371);
+    test_output!(
+        wet_bulb_temperature,
+        valid: 286.926_468_858_340_74,
+        high_pressure: Err,
+        supersaturated: Err
+    );
 
     #[rstest]
     fn update_valid_inputs(ctx: Context) {
@@ -513,6 +516,20 @@ mod tests {
     }
 
     #[rstest]
+    fn update_invalid_state(ctx: Context) {
+        // Given
+        let Context { temperature, relative_humidity, valid, .. } = ctx;
+        let negative_pressure = HumidAirInput::pressure(-1.0);
+        let mut sut = ctx.sut(valid);
+
+        // When
+        let res = sut.update(negative_pressure, temperature, relative_humidity);
+
+        // Then
+        assert!(matches!(res, Err(HumidAirStateError::UpdateFailed(_))));
+    }
+
+    #[rstest]
     fn in_state_valid_inputs(ctx: Context) {
         // Given
         let Context { pressure, temperature, relative_humidity, valid, .. } = ctx;
@@ -550,6 +567,20 @@ mod tests {
 
         // Then
         assert_eq!(res, Err(HumidAirStateError::InvalidInputValue));
+    }
+
+    #[rstest]
+    fn in_state_invalid_state(ctx: Context) {
+        // Given
+        let Context { temperature, relative_humidity, valid, .. } = ctx;
+        let negative_pressure = HumidAirInput::pressure(-1.0);
+        let sut = ctx.sut(valid);
+
+        // When
+        let res = sut.in_state(negative_pressure, temperature, relative_humidity);
+
+        // Then
+        assert!(matches!(res, Err(HumidAirStateError::UpdateFailed(_))));
     }
 
     #[rstest]
@@ -638,7 +669,8 @@ mod tests {
         // Given
         let Context { valid, .. } = ctx;
         let sut = ctx.sut(valid);
-        assert_eq!(sut.outputs.len(), 3);
+        assert_eq!(sut.outputs.len(), 4);
+        assert!(sut.outputs.contains_key(&HumidAirParam::W));
 
         // When
         let _ = sut.enthalpy().unwrap();
@@ -664,7 +696,8 @@ mod tests {
         sut.update(pressure, HumidAirInput::temperature(303.15), relative_humidity).unwrap();
 
         // Then
-        assert_eq!(sut.outputs.len(), 3);
+        assert_eq!(sut.outputs.len(), 4);
+        assert!(sut.outputs.contains_key(&HumidAirParam::W));
         assert!(!sut.outputs.contains_key(&HumidAirParam::Hha));
         assert!((sut.enthalpy().unwrap() - initial_enthalpy).abs() > 1e3);
     }

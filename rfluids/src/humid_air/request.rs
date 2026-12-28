@@ -1,5 +1,8 @@
 use super::HumidAirStateError;
-use crate::io::HumidAirInput;
+use crate::{
+    io::{HumidAirInput, HumidAirParam},
+    native::CoolProp,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct HumidAirUpdateRequest(
@@ -7,6 +10,26 @@ pub(crate) struct HumidAirUpdateRequest(
     pub(crate) HumidAirInput,
     pub(crate) HumidAirInput,
 );
+
+impl HumidAirUpdateRequest {
+    pub(crate) fn probe(&self) -> crate::native::Result<(HumidAirParam, f64)> {
+        let keys = [self.0.key(), self.1.key(), self.2.key()];
+        let key = [HumidAirParam::W, HumidAirParam::T, HumidAirParam::P]
+            .into_iter()
+            .find(|candidate| !keys.contains(candidate))
+            .unwrap_or(HumidAirParam::PsiW);
+        CoolProp::ha_props_si(
+            key,
+            self.0.key(),
+            self.0.value(),
+            self.1.key(),
+            self.1.value(),
+            self.2.key(),
+            self.2.value(),
+        )
+        .map(|value| (key, value))
+    }
+}
 
 impl TryFrom<(HumidAirInput, HumidAirInput, HumidAirInput)> for HumidAirUpdateRequest {
     type Error = HumidAirStateError;
@@ -38,7 +61,6 @@ mod tests {
     use rstest::*;
 
     use super::*;
-    use crate::io::HumidAirParam;
 
     #[test]
     fn try_from_valid_inputs_with_invariant_order() {
