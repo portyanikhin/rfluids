@@ -19,7 +19,7 @@ impl Fluid<Undefined> {
     /// # Arguments
     ///
     /// - `substance` -- substance for which to calculate properties
-    /// - `with_backend` -- `CoolProp` backend to be used ([`Backend`]). If provided, overrides the
+    /// - `backend` -- `CoolProp` backend to be used ([`Backend`]). If provided, overrides the
     ///   default one defined for the substance
     ///
     /// # Errors
@@ -36,8 +36,7 @@ impl Fluid<Undefined> {
     /// assert_eq!(water.backend().name(), "HEOS");
     ///
     /// // Overriding backend (using IF97 instead of default HEOS)
-    /// let if97_water =
-    ///     Fluid::builder().substance(Pure::Water).with_backend(BaseBackend::If97).build()?;
+    /// let if97_water = Fluid::builder().substance(Pure::Water).backend(BaseBackend::If97).build()?;
     /// assert_eq!(if97_water.backend().name(), "IF97");
     ///
     /// // The two fluids are not equal since they use different backends
@@ -64,9 +63,9 @@ impl Fluid<Undefined> {
         /// `CoolProp` backend to be used ([`Backend`]).
         /// If provided, overrides the default one defined for the substance.
         #[builder(into)]
-        with_backend: Option<Backend>,
+        backend: Option<Backend>,
     ) -> Result<Self, FluidBuildError> {
-        let request = match with_backend {
+        let request = match backend {
             Some(custom) => substance.into_with_backend(custom),
             None => substance.into_with_default_backend(),
         };
@@ -198,7 +197,7 @@ impl Clone for Fluid<Undefined> {
     fn clone(&self) -> Self {
         let mut fluid = Fluid::builder()
             .substance(self.substance.clone())
-            .with_backend(self.backend_variant)
+            .backend(self.backend_variant)
             .build()
             .unwrap();
         if self.specified_phase != Phase::NotImposed {
@@ -261,7 +260,7 @@ mod tests {
         type Sut = Fluid<Undefined>;
 
         fn sut(&self, (substance, backend): (S, B)) -> Self::Sut {
-            Fluid::builder().substance(substance).with_backend(backend).build().unwrap()
+            Fluid::builder().substance(substance).backend(backend).build().unwrap()
         }
     }
 
@@ -326,8 +325,7 @@ mod tests {
 
         // When
         let default = Fluid::builder().substance(water).build().unwrap();
-        let custom =
-            Fluid::builder().substance(water).with_backend(BaseBackend::If97).build().unwrap();
+        let custom = Fluid::builder().substance(water).backend(BaseBackend::If97).build().unwrap();
 
         // Then
         assert_eq!(default.substance(), &Substance::from(water));
@@ -338,12 +336,31 @@ mod tests {
     }
 
     #[rstest]
+    #[case(None, BaseBackend::Heos)]
+    #[case(Some(BaseBackend::If97), BaseBackend::If97)]
+    fn builder_maybe_backend(
+        ctx: Context,
+        #[case] backend: Option<BaseBackend>,
+        #[case] expected: BaseBackend,
+    ) {
+        // Given
+        let Context { water, .. } = ctx;
+
+        // When
+        let sut = Fluid::builder().substance(water).maybe_backend(backend).build().unwrap();
+
+        // Then
+        assert_eq!(sut.substance(), &Substance::from(water));
+        assert_eq!(sut.backend(), expected.into());
+    }
+
+    #[rstest]
     fn builder_invalid_backend(ctx: Context) {
         // Given
         let Context { r32, .. } = ctx;
 
         // When
-        let res = Fluid::builder().substance(r32).with_backend(BaseBackend::If97).build();
+        let res = Fluid::builder().substance(r32).backend(BaseBackend::If97).build();
 
         // Then
         assert!(res.is_err());
@@ -356,8 +373,7 @@ mod tests {
             CustomMix::mass_based([(Pure::Orthohydrogen, 0.6), (Pure::R32, 0.4)]).unwrap();
 
         // When
-        let res =
-            Fluid::builder().substance(unsupported_mix).with_backend(BaseBackend::Heos).build();
+        let res = Fluid::builder().substance(unsupported_mix).backend(BaseBackend::Heos).build();
 
         // Then
         assert!(res.is_err());

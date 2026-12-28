@@ -17,7 +17,7 @@
 ///
 /// let water = Fluid::builder()
 ///     .substance(Pure::Water)
-///     .with_backend(BaseBackend::Heos.with(TabularMethod::Ttse))
+///     .backend(BaseBackend::Heos.with(TabularMethod::Ttse))
 ///     .build()?;
 ///
 /// assert_eq!(water.backend().name(), "TTSE&HEOS");

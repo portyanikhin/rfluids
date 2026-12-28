@@ -23,7 +23,7 @@
 //! ```
 //! use rfluids::prelude::*;
 //!
-//! let water = Fluid::builder().substance(Pure::Water).with_backend(BaseBackend::If97).build()?;
+//! let water = Fluid::builder().substance(Pure::Water).backend(BaseBackend::If97).build()?;
 //!
 //! assert_eq!(water.backend().name(), "IF97");
 //! # Ok::<(), rfluids::Error>(())
