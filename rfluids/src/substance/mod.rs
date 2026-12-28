@@ -46,12 +46,7 @@ pub use predefined_mix::*;
 pub use pure::*;
 pub use with_backend::*;
 
-use crate::{
-    config,
-    fluid::backend::{Backend, DefaultBackend},
-    io::SubstanceParam,
-    native::CoolProp,
-};
+use crate::fluid::backend::{Backend, DefaultBackend};
 
 /// `CoolProp` substance.
 ///
@@ -164,9 +159,9 @@ impl Substance {
     ///
     /// # Notes
     ///
-    /// - This name is only partially compatible with the `CoolProp` high-level API ([`CoolProp`]):
-    ///   it does not include the backend prefix, which is required for [`IncompPure`] and
-    ///   [`BinaryMix`]. For API-compatible names, use
+    /// - This name is only partially compatible with the `CoolProp` high-level API
+    ///   ([`CoolProp`](crate::native::CoolProp)): it does not include the backend prefix, which is
+    ///   required for [`IncompPure`] and [`BinaryMix`]. For API-compatible names, use
     ///   [`SubstanceWithBackend::name`](crate::substance::SubstanceWithBackend::name) instead.
     /// - The name for [`CustomMix`] is constructed based on mole fractions _(i.e., mass fractions
     ///   are converted to mole-based internally)_. Components in [`CustomMix`] are sorted first by
@@ -276,220 +271,189 @@ impl Substance {
 
     /// Aliases.
     ///
-    /// # Notes
-    ///
-    /// Curiously, for [`CustomMix`], `CoolProp` reflects the first component only.
+    /// Returns an empty vector if not available or for non-[`Pure`] substances.
     #[must_use]
     pub fn aliases(&self) -> Vec<String> {
-        let sep = config::get().list_punctuation;
-        CoolProp::get_substance_param(self.composition_id(), SubstanceParam::Aliases)
-            .map(|aliases| aliases.split(sep).map(|s| s.trim().to_string()).collect())
-            .unwrap_or_default()
+        match self {
+            Self::Pure(pure) => pure.aliases(),
+            _ => Vec::new(),
+        }
     }
 
     /// Name used in `REFPROP`.
     ///
-    /// Returns [`None`] if not available for this substance.
-    ///
-    /// # Notes
-    ///
-    /// Curiously, for [`PredefinedMix`] and [`CustomMix`], `CoolProp` reflects
-    /// the first component only.
+    /// Returns [`None`] if not available or for non-[`Pure`] substances.
     #[must_use]
     pub fn refprop_name(&self) -> Option<String> {
-        CoolProp::get_substance_param(self.composition_id(), SubstanceParam::RefpropName)
+        match self {
+            Self::Pure(pure) => pure.refprop_name(),
+            _ => None,
+        }
     }
 
     /// Chemical Abstracts Service (CAS) registry number.
     ///
-    /// Returns [`None`] if not available for this substance.
-    ///
-    /// # Notes
-    ///
-    /// Curiously, for [`PredefinedMix`] and [`CustomMix`], `CoolProp` reflects
-    /// the first component only.
+    /// Returns [`None`] if not available or for non-[`Pure`] substances.
     #[must_use]
     pub fn cas(&self) -> Option<String> {
-        CoolProp::get_substance_param(self.composition_id(), SubstanceParam::Cas)
+        match self {
+            Self::Pure(pure) => pure.cas(),
+            _ => None,
+        }
     }
 
     /// International Chemical Identifier (InChI).
     ///
-    /// Returns [`None`] if not available for this substance.
-    ///
-    /// # Notes
-    ///
-    /// Curiously, for [`PredefinedMix`] and [`CustomMix`], `CoolProp` reflects
-    /// the first component only.
-    #[allow(clippy::doc_markdown)]
+    /// Returns [`None`] if not available or for non-[`Pure`] substances.
     #[must_use]
     pub fn inchi(&self) -> Option<String> {
-        CoolProp::get_substance_param(self.composition_id(), SubstanceParam::Inchi)
+        match self {
+            Self::Pure(pure) => pure.inchi(),
+            _ => None,
+        }
     }
 
     /// Hashed version of the International Chemical Identifier (InChIKey).
     ///
-    /// Returns [`None`] if not available for this substance.
-    ///
-    /// # Notes
-    ///
-    /// Curiously, for [`PredefinedMix`] and [`CustomMix`], `CoolProp` reflects
-    /// the first component only.
-    #[allow(clippy::doc_markdown)]
+    /// Returns [`None`] if not available or for non-[`Pure`] substances.
     #[must_use]
     pub fn inchi_key(&self) -> Option<String> {
-        CoolProp::get_substance_param(self.composition_id(), SubstanceParam::InchiKey)
+        match self {
+            Self::Pure(pure) => pure.inchi_key(),
+            _ => None,
+        }
     }
 
     /// [`ChemSpider`](https://www.chemspider.com/) identifier.
     ///
-    /// Returns [`None`] if not available for this substance.
-    ///
-    /// # Notes
-    ///
-    /// Curiously, for [`PredefinedMix`] and [`CustomMix`], `CoolProp` reflects
-    /// the first component only.
+    /// Returns [`None`] if not available or for non-[`Pure`] substances.
     #[must_use]
     pub fn chemspider_id(&self) -> Option<String> {
-        CoolProp::get_substance_param(self.composition_id(), SubstanceParam::ChemSpiderId)
+        match self {
+            Self::Pure(pure) => pure.chemspider_id(),
+            _ => None,
+        }
     }
 
     /// Simplified Molecular Input Line Entry System (SMILES) string.
     ///
-    /// Returns [`None`] if not available for this substance.
-    ///
-    /// # Notes
-    ///
-    /// Curiously, for [`PredefinedMix`] and [`CustomMix`], `CoolProp` reflects
-    /// the first component only.
+    /// Returns [`None`] if not available or for non-[`Pure`] substances.
     #[must_use]
     pub fn smiles(&self) -> Option<String> {
-        CoolProp::get_substance_param(self.composition_id(), SubstanceParam::Smiles)
+        match self {
+            Self::Pure(pure) => pure.smiles(),
+            _ => None,
+        }
     }
 
     /// ASHRAE Standard 34 safety rating.
     ///
-    /// Returns [`None`] if not available for this substance.
-    ///
-    /// # Notes
-    ///
-    /// Curiously, for [`PredefinedMix`] and [`CustomMix`], `CoolProp` reflects
-    /// the first component only.
+    /// Returns [`None`] if not available or for non-[`Pure`] substances.
     #[must_use]
     pub fn ashrae34(&self) -> Option<String> {
-        CoolProp::get_substance_param(self.composition_id(), SubstanceParam::Ashrae34)
+        match self {
+            Self::Pure(pure) => pure.ashrae34(),
+            _ => None,
+        }
     }
 
     /// URL to a `2D` molecular structure image.
     ///
-    /// Returns [`None`] if not available for this substance.
-    ///
-    /// # Notes
-    ///
-    /// Curiously, for [`PredefinedMix`] and [`CustomMix`], `CoolProp` reflects
-    /// the first component only.
+    /// Returns [`None`] if not available or for non-[`Pure`] substances.
     #[must_use]
     pub fn two_d_png_url(&self) -> Option<String> {
-        CoolProp::get_substance_param(self.composition_id(), SubstanceParam::TwoDPngUrl)
+        match self {
+            Self::Pure(pure) => pure.two_d_png_url(),
+            _ => None,
+        }
     }
 
     /// Equation of state BibTeX key.
     ///
-    /// Returns [`None`] if not available for this substance.
-    ///
-    /// # Notes
-    ///
-    /// Curiously, for [`PredefinedMix`] and [`CustomMix`], `CoolProp` reflects
-    /// the first component only.
+    /// Returns [`None`] if not available or for non-[`Pure`] substances.
     #[must_use]
     pub fn bibtex_eos(&self) -> Option<String> {
-        CoolProp::get_substance_param(self.composition_id(), SubstanceParam::BibtexEos)
+        match self {
+            Self::Pure(pure) => pure.bibtex_eos(),
+            _ => None,
+        }
     }
 
     /// Ideal gas specific heat equation BibTeX key.
     ///
-    /// Returns [`None`] if not available for this substance.
+    /// Returns [`None`] if not available or for non-[`Pure`] substances.
     #[must_use]
     pub fn bibtex_ideal_gas_specific_heat(&self) -> Option<String> {
-        CoolProp::get_substance_param(self.composition_id(), SubstanceParam::BibtexCp0)
+        match self {
+            Self::Pure(pure) => pure.bibtex_ideal_gas_specific_heat(),
+            _ => None,
+        }
     }
 
     /// Thermal conductivity equation BibTeX key.
     ///
-    /// Returns [`None`] if not available for this substance.
-    ///
-    /// # Notes
-    ///
-    /// Curiously, for [`PredefinedMix`] and [`CustomMix`], `CoolProp` reflects
-    /// the first component only.
+    /// Returns [`None`] if not available or for non-[`Pure`] substances.
     #[must_use]
     pub fn bibtex_conductivity(&self) -> Option<String> {
-        CoolProp::get_substance_param(self.composition_id(), SubstanceParam::BibtexConductivity)
+        match self {
+            Self::Pure(pure) => pure.bibtex_conductivity(),
+            _ => None,
+        }
     }
 
     /// Melting line equation BibTeX key.
     ///
-    /// Returns [`None`] if not available for this substance.
-    ///
-    /// # Notes
-    ///
-    /// Curiously, for [`PredefinedMix`] and [`CustomMix`], `CoolProp` reflects
-    /// the first component only.
+    /// Returns [`None`] if not available or for non-[`Pure`] substances.
     #[must_use]
     pub fn bibtex_melting_line(&self) -> Option<String> {
-        CoolProp::get_substance_param(self.composition_id(), SubstanceParam::BibtexMeltingLine)
+        match self {
+            Self::Pure(pure) => pure.bibtex_melting_line(),
+            _ => None,
+        }
     }
 
     /// Surface tension equation BibTeX key.
     ///
-    /// Returns [`None`] if not available for this substance.
-    ///
-    /// # Notes
-    ///
-    /// Curiously, for [`PredefinedMix`] and [`CustomMix`], `CoolProp` reflects
-    /// the first component only.
+    /// Returns [`None`] if not available or for non-[`Pure`] substances.
     #[must_use]
     pub fn bibtex_surface_tension(&self) -> Option<String> {
-        CoolProp::get_substance_param(self.composition_id(), SubstanceParam::BibtexSurfaceTension)
+        match self {
+            Self::Pure(pure) => pure.bibtex_surface_tension(),
+            _ => None,
+        }
     }
 
     /// Viscosity equation BibTeX key.
     ///
-    /// Returns [`None`] if not available for this substance.
-    ///
-    /// # Notes
-    ///
-    /// Curiously, for [`PredefinedMix`] and [`CustomMix`], `CoolProp` reflects
-    /// the first component only.
+    /// Returns [`None`] if not available or for non-[`Pure`] substances.
     #[must_use]
     pub fn bibtex_viscosity(&self) -> Option<String> {
-        CoolProp::get_substance_param(self.composition_id(), SubstanceParam::BibtexViscosity)
+        match self {
+            Self::Pure(pure) => pure.bibtex_viscosity(),
+            _ => None,
+        }
     }
 
     /// Chemical formula in LaTeX form.
     ///
-    /// Returns [`None`] if not available for this substance.
-    ///
-    /// # Notes
-    ///
-    /// Curiously, for [`PredefinedMix`] and [`CustomMix`], `CoolProp` reflects
-    /// the first component only.
+    /// Returns [`None`] if not available or for non-[`Pure`] substances.
     #[must_use]
     pub fn formula(&self) -> Option<String> {
-        CoolProp::get_substance_param(self.composition_id(), SubstanceParam::Formula)
+        match self {
+            Self::Pure(pure) => pure.formula(),
+            _ => None,
+        }
     }
 
     /// JSON representation of metadata as stored in `CoolProp`.
     ///
-    /// Returns [`None`] if not available for this substance.
-    ///
-    /// # Notes
-    ///
-    /// Curiously, for [`PredefinedMix`] and [`CustomMix`], `CoolProp` reflects
-    /// the first component only.
+    /// Returns [`None`] if not available or for non-[`Pure`] substances.
     #[must_use]
     pub fn metadata(&self) -> Option<String> {
-        CoolProp::get_substance_param(self.composition_id(), SubstanceParam::Metadata)
+        match self {
+            Self::Pure(pure) => pure.metadata(),
+            _ => None,
+        }
     }
 }
 
@@ -710,14 +674,10 @@ mod tests {
 
     #[rstest]
     #[case(Pure::Water, vec!["water", "WATER", "H2O", "h2o", "R718"])]
-    #[case(IncompPure::Water,  vec!["water", "WATER", "H2O", "h2o", "R718"])]
+    #[case(IncompPure::Water, Vec::new())]
     #[case(PredefinedMix::R444A, Vec::new())]
     #[case(BinaryMixKind::MPG.with_fraction(0.4).unwrap(), Vec::new())]
-    #[case(
-        CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(),
-        // CoolProp reflects the first component only
-        vec!["water", "WATER", "H2O", "h2o", "R718"]
-    )]
+    #[case(CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(), Vec::new())]
     fn aliases(#[case] sut: impl Into<Substance>, #[case] expected: Vec<&str>) {
         // Given
         let sut: Substance = sut.into();
@@ -731,15 +691,10 @@ mod tests {
 
     #[rstest]
     #[case(Pure::Water, Some("WATER"))]
-    #[case(IncompPure::Water, Some("WATER"))]
-    // CoolProp reflects the first component only
-    #[case(PredefinedMix::R444A, Some("R32"))]
+    #[case(IncompPure::Water, None)]
+    #[case(PredefinedMix::R444A, None)]
     #[case(BinaryMixKind::MPG.with_fraction(0.4).unwrap(), None)]
-    #[case(
-        CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(),
-        // CoolProp reflects the first component only
-        Some("WATER")
-    )]
+    #[case(CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(), None)]
     fn refprop_name(#[case] sut: impl Into<Substance>, #[case] expected: Option<&str>) {
         // Given
         let sut: Substance = sut.into();
@@ -753,16 +708,11 @@ mod tests {
 
     #[rstest]
     #[case(Pure::Water, Some("7732-18-5"))]
-    #[case(IncompPure::Water, Some("7732-18-5"))]
+    #[case(IncompPure::Water, None)]
     #[case(Pure::R32, Some("75-10-5"))]
-    // CoolProp reflects the first component only
-    #[case(PredefinedMix::R444A, Some("75-10-5"))]
+    #[case(PredefinedMix::R444A, None)]
     #[case(BinaryMixKind::MPG.with_fraction(0.4).unwrap(), None)]
-    #[case(
-        CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(),
-        // CoolProp reflects the first component only
-        Some("7732-18-5")
-    )]
+    #[case(CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(), None)]
     fn cas(#[case] sut: impl Into<Substance>, #[case] expected: Option<&str>) {
         // Given
         let sut: Substance = sut.into();
@@ -776,16 +726,11 @@ mod tests {
 
     #[rstest]
     #[case(Pure::Water, Some("InChI=1S/H2O/h1H2"))]
-    #[case(IncompPure::Water, Some("InChI=1S/H2O/h1H2"))]
+    #[case(IncompPure::Water, None)]
     #[case(Pure::R32, Some("InChI=1S/CH2F2/c2-1-3/h1H2"))]
-    // CoolProp reflects the first component only
-    #[case(PredefinedMix::R444A, Some("InChI=1S/CH2F2/c2-1-3/h1H2"))]
+    #[case(PredefinedMix::R444A, None)]
     #[case(BinaryMixKind::MPG.with_fraction(0.4).unwrap(), None)]
-    #[case(
-        CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(),
-        // CoolProp reflects the first component only
-        Some("InChI=1S/H2O/h1H2")
-    )]
+    #[case(CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(), None)]
     fn inchi(#[case] sut: impl Into<Substance>, #[case] expected: Option<&str>) {
         // Given
         let sut: Substance = sut.into();
@@ -799,16 +744,11 @@ mod tests {
 
     #[rstest]
     #[case(Pure::Water, Some("XLYOFNOQVPJJNP-UHFFFAOYSA-N"))] // cspell: disable-line
-    #[case(IncompPure::Water, Some("XLYOFNOQVPJJNP-UHFFFAOYSA-N"))] // cspell: disable-line
+    #[case(IncompPure::Water, None)]
     #[case(Pure::R32, Some("RWRIWBAIICGTTQ-UHFFFAOYSA-N"))] // cspell: disable-line
-    // CoolProp reflects the first component only
-    #[case(PredefinedMix::R444A, Some("RWRIWBAIICGTTQ-UHFFFAOYSA-N"))] // cspell: disable-line
+    #[case(PredefinedMix::R444A, None)]
     #[case(BinaryMixKind::MPG.with_fraction(0.4).unwrap(), None)]
-    #[case(
-        CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(),
-        // CoolProp reflects the first component only
-        Some("XLYOFNOQVPJJNP-UHFFFAOYSA-N") // cspell: disable-line
-    )]
+    #[case(CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(), None)]
     fn inchi_key(#[case] sut: impl Into<Substance>, #[case] expected: Option<&str>) {
         // Given
         let sut: Substance = sut.into();
@@ -822,16 +762,11 @@ mod tests {
 
     #[rstest]
     #[case(Pure::Water, Some("937"))]
-    #[case(IncompPure::Water, Some("937"))]
+    #[case(IncompPure::Water, None)]
     #[case(Pure::R32, Some("6105"))]
-    // CoolProp reflects the first component only
-    #[case(PredefinedMix::R444A, Some("6105"))]
+    #[case(PredefinedMix::R444A, None)]
     #[case(BinaryMixKind::MPG.with_fraction(0.4).unwrap(), None)]
-    #[case(
-        CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(),
-        // CoolProp reflects the first component only
-        Some("937")
-    )]
+    #[case(CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(), None)]
     fn chemspider_id(#[case] sut: impl Into<Substance>, #[case] expected: Option<&str>) {
         // Given
         let sut: Substance = sut.into();
@@ -845,16 +780,11 @@ mod tests {
 
     #[rstest]
     #[case(Pure::Water, Some("O"))]
-    #[case(IncompPure::Water, Some("O"))]
+    #[case(IncompPure::Water, None)]
     #[case(Pure::R32, Some("C(F)F"))]
-    // CoolProp reflects the first component only
-    #[case(PredefinedMix::R444A, Some("C(F)F"))]
+    #[case(PredefinedMix::R444A, None)]
     #[case(BinaryMixKind::MPG.with_fraction(0.4).unwrap(), None)]
-    #[case(
-        CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(),
-        // CoolProp reflects the first component only
-        Some("O")
-    )]
+    #[case(CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(), None)]
     fn smiles(#[case] sut: impl Into<Substance>, #[case] expected: Option<&str>) {
         // Given
         let sut: Substance = sut.into();
@@ -868,16 +798,11 @@ mod tests {
 
     #[rstest]
     #[case(Pure::Water, Some("A1"))]
-    #[case(IncompPure::Water, Some("A1"))]
+    #[case(IncompPure::Water, None)]
     #[case(Pure::R32, Some("A2"))]
-    // CoolProp reflects the first component only
-    #[case(PredefinedMix::R444A, Some("A2"))]
+    #[case(PredefinedMix::R444A, None)]
     #[case(BinaryMixKind::MPG.with_fraction(0.4).unwrap(), None)]
-    #[case(
-        CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(),
-        // CoolProp reflects the first component only
-        Some("A1")
-    )]
+    #[case(CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(), None)]
     fn ashrae34(#[case] sut: impl Into<Substance>, #[case] expected: Option<&str>) {
         // Given
         let sut: Substance = sut.into();
@@ -891,16 +816,11 @@ mod tests {
 
     #[rstest]
     #[case(Pure::Water, Some("http://www.chemspider.com/ImagesHandler.ashx?id=937"))]
-    #[case(IncompPure::Water, Some("http://www.chemspider.com/ImagesHandler.ashx?id=937"))]
+    #[case(IncompPure::Water, None)]
     #[case(Pure::R32, Some("http://www.chemspider.com/ImagesHandler.ashx?id=6105"))]
-    // CoolProp reflects the first component only
-    #[case(PredefinedMix::R444A, Some("http://www.chemspider.com/ImagesHandler.ashx?id=6105"))]
+    #[case(PredefinedMix::R444A, None)]
     #[case(BinaryMixKind::MPG.with_fraction(0.4).unwrap(), None)]
-    #[case(
-        CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(),
-        // CoolProp reflects the first component only
-        Some("http://www.chemspider.com/ImagesHandler.ashx?id=937")
-    )]
+    #[case(CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(), None)]
     fn two_d_png_url(#[case] sut: impl Into<Substance>, #[case] expected: Option<&str>) {
         // Given
         let sut: Substance = sut.into();
@@ -914,16 +834,11 @@ mod tests {
 
     #[rstest]
     #[case(Pure::Water, Some("Wagner-JPCRD-2002"))] // cspell: disable-line
-    #[case(IncompPure::Water, Some("Wagner-JPCRD-2002"))] // cspell: disable-line
+    #[case(IncompPure::Water, None)]
     #[case(Pure::R32, Some("TillnerRoth-JPCRD-1997"))] // cspell: disable-line
-    // CoolProp reflects the first component only
-    #[case(PredefinedMix::R444A, Some("TillnerRoth-JPCRD-1997"))] // cspell: disable-line
+    #[case(PredefinedMix::R444A, None)]
     #[case(BinaryMixKind::MPG.with_fraction(0.4).unwrap(), None)]
-    #[case(
-        CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(),
-        // CoolProp reflects the first component only
-        Some("Wagner-JPCRD-2002") // cspell: disable-line
-    )]
+    #[case(CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(), None)]
     fn bibtex_eos(#[case] sut: impl Into<Substance>, #[case] expected: Option<&str>) {
         // Given
         let sut: Substance = sut.into();
@@ -941,10 +856,7 @@ mod tests {
     #[case(Pure::R32, None)]
     #[case(PredefinedMix::R444A, None)]
     #[case(BinaryMixKind::MPG.with_fraction(0.4).unwrap(), None)]
-    #[case(
-        CustomMix::mole_based([(Pure::R22, 0.2), (Pure::R13, 0.8)]).unwrap(),
-        None
-    )]
+    #[case(CustomMix::mole_based([(Pure::R22, 0.2), (Pure::R13, 0.8)]).unwrap(), None)]
     fn bibtex_ideal_gas_specific_heat(
         #[case] sut: impl Into<Substance>,
         #[case] expected: Option<&str>,
@@ -961,16 +873,11 @@ mod tests {
 
     #[rstest]
     #[case(Pure::Water, Some("Huber-JPCRD-2012"))] // cspell: disable-line
-    #[case(IncompPure::Water, Some("Huber-JPCRD-2012"))] // cspell: disable-line
+    #[case(IncompPure::Water, None)]
     #[case(Pure::R32, Some("Huber-IECR-2003"))] // cspell: disable-line
-    // CoolProp reflects the first component only
-    #[case(PredefinedMix::R444A, Some("Huber-IECR-2003"))] // cspell: disable-line
+    #[case(PredefinedMix::R444A, None)]
     #[case(BinaryMixKind::MPG.with_fraction(0.4).unwrap(), None)]
-    #[case(
-        CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(),
-        // CoolProp reflects the first component only
-        Some("Huber-JPCRD-2012") // cspell: disable-line
-    )]
+    #[case(CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(), None)]
     fn bibtex_conductivity(#[case] sut: impl Into<Substance>, #[case] expected: Option<&str>) {
         // Given
         let sut: Substance = sut.into();
@@ -984,15 +891,11 @@ mod tests {
 
     #[rstest]
     #[case(Pure::Water, Some("IAPWS-Melting-2011"))]
-    #[case(IncompPure::Water, Some("IAPWS-Melting-2011"))]
+    #[case(IncompPure::Water, None)]
     #[case(Pure::R32, None)]
     #[case(PredefinedMix::R444A, None)]
     #[case(BinaryMixKind::MPG.with_fraction(0.4).unwrap(), None)]
-    #[case(
-        CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(),
-        // CoolProp reflects the first component only
-        Some("IAPWS-Melting-2011")
-    )]
+    #[case(CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(), None)]
     fn bibtex_melting_line(#[case] sut: impl Into<Substance>, #[case] expected: Option<&str>) {
         // Given
         let sut: Substance = sut.into();
@@ -1006,16 +909,11 @@ mod tests {
 
     #[rstest]
     #[case(Pure::Water, Some("Mulero-JPCRD-2012"))] // cspell: disable-line
-    #[case(IncompPure::Water, Some("Mulero-JPCRD-2012"))] // cspell: disable-line
+    #[case(IncompPure::Water, None)]
     #[case(Pure::R32, Some("Mulero-JPCRD-2012"))] // cspell: disable-line
-    // CoolProp reflects the first component only
-    #[case(PredefinedMix::R444A, Some("Mulero-JPCRD-2012"))] // cspell: disable-line
+    #[case(PredefinedMix::R444A, None)]
     #[case(BinaryMixKind::MPG.with_fraction(0.4).unwrap(), None)]
-    #[case(
-        CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(),
-        // CoolProp reflects the first component only
-        Some("Mulero-JPCRD-2012") // cspell: disable-line
-    )]
+    #[case(CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(), None)]
     fn bibtex_surface_tension(#[case] sut: impl Into<Substance>, #[case] expected: Option<&str>) {
         // Given
         let sut: Substance = sut.into();
@@ -1029,16 +927,11 @@ mod tests {
 
     #[rstest]
     #[case(Pure::Water, Some("Huber-JPCRD-2009"))] // cspell: disable-line
-    #[case(IncompPure::Water, Some("Huber-JPCRD-2009"))] // cspell: disable-line
+    #[case(IncompPure::Water, None)]
     #[case(Pure::R32, Some("Bell-PURDUE-2016-ETA"))]
-    // CoolProp reflects the first component only
-    #[case(PredefinedMix::R444A, Some("Bell-PURDUE-2016-ETA"))]
+    #[case(PredefinedMix::R444A, None)]
     #[case(BinaryMixKind::MPG.with_fraction(0.4).unwrap(), None)]
-    #[case(
-        CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(),
-        // CoolProp reflects the first component only
-        Some("Huber-JPCRD-2009") // cspell: disable-line
-    )]
+    #[case(CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(), None)]
     fn bibtex_viscosity(#[case] sut: impl Into<Substance>, #[case] expected: Option<&str>) {
         // Given
         let sut: Substance = sut.into();
@@ -1052,16 +945,11 @@ mod tests {
 
     #[rstest]
     #[case(Pure::Water, Some("H_{2}O_{1}"))]
-    #[case(IncompPure::Water, Some("H_{2}O_{1}"))]
+    #[case(IncompPure::Water, None)]
     #[case(Pure::R32, Some("C_{1}F_{2}H_{2}"))]
-    // CoolProp reflects the first component only
-    #[case(PredefinedMix::R444A, Some("C_{1}F_{2}H_{2}"))]
+    #[case(PredefinedMix::R444A, None)]
     #[case(BinaryMixKind::MPG.with_fraction(0.4).unwrap(), None)]
-    #[case(
-        CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(),
-        // CoolProp reflects the first component only
-        Some("H_{2}O_{1}")
-    )]
+    #[case(CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(), None)]
     fn formula(#[case] sut: impl Into<Substance>, #[case] expected: Option<&str>) {
         // Given
         let sut: Substance = sut.into();
@@ -1075,14 +963,11 @@ mod tests {
 
     #[rstest]
     #[case(Pure::Water, true)]
-    #[case(IncompPure::Water, true)]
+    #[case(IncompPure::Water, false)]
     #[case(Pure::R32, true)]
-    #[case(PredefinedMix::R444A, true)]
+    #[case(PredefinedMix::R444A, false)]
     #[case(BinaryMixKind::MPG.with_fraction(0.4).unwrap(), false)]
-    #[case(
-        CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(),
-        true
-    )]
+    #[case(CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(), false)]
     fn metadata(#[case] sut: impl Into<Substance>, #[case] is_some: bool) {
         // Given
         let sut: Substance = sut.into();
