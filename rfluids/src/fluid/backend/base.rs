@@ -188,7 +188,7 @@ impl BaseBackend {
     /// # Ok::<(), rfluids::Error>(())
     /// ```
     #[must_use]
-    pub fn with(self, tabular_method: TabularMethod) -> Backend {
+    pub const fn with(self, tabular_method: TabularMethod) -> Backend {
         Backend::Tabular { base: self, method: tabular_method }
     }
 }
