@@ -302,7 +302,7 @@ impl<S: StateVariant> Fluid<S> {
         Ok(())
     }
 
-    fn backend_mut(&mut self) -> &mut AbstractState {
+    pub(crate) fn backend_mut(&mut self) -> &mut AbstractState {
         self.backend.get_mut().unwrap_or_else(PoisonError::into_inner)
     }
 
