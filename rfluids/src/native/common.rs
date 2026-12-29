@@ -113,6 +113,13 @@ pub(crate) fn c_string_trimmed(arg: &'static str, value: impl AsRef<str>) -> Res
     c_string(arg, value.as_ref().trim())
 }
 
+pub(crate) fn check_finite(arg: &'static str, value: f64) -> Result<()> {
+    if !value.is_finite() {
+        return Err(CoolPropError::NonFiniteInput { arg });
+    }
+    Ok(())
+}
+
 pub(crate) fn factory_requires_exclusive(backend: &str) -> bool {
     !["HEOS", "INCOMP", "IF97", "SRK", "PR", "PCSAFT"]
         .into_iter()
