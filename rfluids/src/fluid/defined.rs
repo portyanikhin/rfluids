@@ -629,6 +629,9 @@ impl Fluid {
 
     /// Updates the thermodynamic state in place and returns a mutable reference to itself.
     ///
+    /// If the update fails, the previous state, [`specified_phase`](Fluid::specified_phase) hint,
+    /// and cached outputs remain unchanged.
+    ///
     /// # Arguments
     ///
     /// - `input1` -- first input property
