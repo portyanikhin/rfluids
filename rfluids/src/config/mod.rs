@@ -76,6 +76,34 @@
 //! }
 //! ```
 //!
+//! # Environment Variables
+//!
+//! `CoolProp` reads `COOLPROP_<KEY>` environment variables (for example,
+//! `COOLPROP_ENABLE_SUPERANCILLARIES` or `COOLPROP_LIST_STRING_DELIMITER`) once when the native
+//! library is first initialized.
+//!
+//! Because the official `CoolProp` C ABI does not expose getters for configuration values,
+//! `rfluids` initializes its cached [`Config`] state with [`Config::default`] and cannot observe
+//! options loaded externally from `COOLPROP_*` environment variables:
+//!
+//! - [`get`] reflects only the state tracked by `rfluids` (defaults plus changes made through
+//!   [`set`], [`update`], [`reset`], [`CoolProp::set_config`], and [`CoolProp::set_debug_level`]),
+//!   not values loaded by `CoolProp` from `COOLPROP_*` environment variables.
+//! - [`update`] pushes only fields that differ from the tracked [`Config`] state, leaving untouched
+//!   options in `CoolProp` (including any loaded from `COOLPROP_*` environment variables)
+//!   unchanged. Assigning a field in [`update`] to a value that already matches the tracked state
+//!   will not overwrite an environment-configured value in `CoolProp`.
+//! - [`set`] unconditionally applies every field of the provided [`Config`] to `CoolProp`,
+//!   overriding any `COOLPROP_*` environment variables represented by [`Config`] and synchronizing
+//!   `rfluids` with `CoolProp`.
+//! - [`reset`] unconditionally reapplies all default values of [`Config`] to `CoolProp`, likewise
+//!   overriding any `COOLPROP_*` environment variables represented by [`Config`].
+//!
+//! For full synchronization between `CoolProp` and [`get`] (for example, because
+//! [`Pure::aliases`](crate::substance::Pure::aliases) reads [`Config::list_punctuation`]), apply
+//! configuration through [`set`] or call [`reset`] during startup instead of relying on
+//! `COOLPROP_*` environment variables.
+//!
 //! # `SVDSBTL` Sampling Threads
 //!
 //! The official `CoolProp` C ABI does not expose a setter for integer configuration values, so
@@ -301,6 +329,11 @@ declare_config! {
 /// This function acquires a read lock on the global configuration state and returns
 /// a clone of the current [`Config`].
 ///
+/// Values loaded directly by `CoolProp` from `COOLPROP_*` environment variables at startup are
+/// not reflected here until synchronized via [`set`], [`reset`], or
+/// [`CoolProp::set_config`]. See [Environment Variables](crate::config#environment-variables)
+/// for details.
+///
 /// # Examples
 ///
 /// ```no_run
@@ -324,8 +357,10 @@ pub fn get() -> Config {
 /// All fields of `new` are validated before modifying `CoolProp` or the global configuration
 /// state. If validation fails, no changes are applied.
 ///
-/// For each field that differs from the current configuration, this function synchronizes the
-/// value with the underlying `CoolProp` library before updating the global state.
+/// Every field of `new` is applied unconditionally to the underlying `CoolProp` library
+/// (overriding any `COOLPROP_*` environment variables represented by [`Config`]) and recorded in
+/// the global state. See [Environment Variables](crate::config#environment-variables) for
+/// details.
 ///
 /// `CoolProp` configuration is global. For predictable behavior, call this function during
 /// application startup, before running calculations, and avoid changing configuration while
@@ -368,6 +403,11 @@ pub fn set(new: Config) -> Result<(), ConfigError> {
 /// The closure `f` receives a mutable clone of the current [`Config`], leaving untouched fields
 /// intact. All fields are validated after `f` returns and before modifying `CoolProp` or the
 /// global configuration state. If validation fails (or `f` panics), no changes are applied.
+///
+/// Only fields that differ from the tracked [`Config`] state are sent to `CoolProp`; options
+/// loaded externally from `COOLPROP_*` environment variables are preserved unless overwritten by
+/// a differing value, [`set`], or [`reset`]. See
+/// [Environment Variables](crate::config#environment-variables) for details.
 ///
 /// `CoolProp` configuration is global. For predictable behavior, call this function during
 /// application startup, before running calculations, and avoid changing configuration while
@@ -414,7 +454,9 @@ pub fn update(f: impl FnOnce(&mut Config)) -> Result<(), ConfigError> {
 
 /// Resets the crate configuration and `CoolProp` settings to their default values.
 ///
-/// All default configuration options are reapplied unconditionally to `CoolProp`.
+/// All default configuration options represented by [`Config`] are reapplied unconditionally to
+/// `CoolProp`, overriding any `COOLPROP_*` environment variables (note that
+/// `SVDSBTL_SAMPLING_THREADS` has no C ABI setter and is unaffected).
 ///
 /// `CoolProp` configuration is global. For predictable behavior, reset configuration only before
 /// running calculations, or as part of test setup/teardown when no calculations are running.
@@ -600,7 +642,10 @@ impl CoolProp {
     /// # Notes
     ///
     /// - Configuration variables can also be set via environment variables by prefixing the key
-    ///   name with `COOLPROP_` _(e.g., `COOLPROP_DONT_CHECK_PROPERTY_LIMITS`)_
+    ///   name with `COOLPROP_` _(e.g., `COOLPROP_DONT_CHECK_PROPERTY_LIMITS`)_. `CoolProp` reads
+    ///   these once on initial load, and they are not reflected in
+    ///   [`config::get`](crate::config::get); see
+    ///   [`crate::config#environment-variables`](crate::config#environment-variables)
     /// - Configuration changes affect all subsequent `CoolProp` operations
     /// - Changes to canonical `CoolProp` keys are automatically synchronized with
     ///   [`config::get`](crate::config::get)
