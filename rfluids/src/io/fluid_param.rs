@@ -89,13 +89,13 @@ pub enum FluidParam {
     #[strum(to_string = "Qmass")]
     QMass = 22,
 
-    /// Reciprocal reduced temperature = [`TCritical`](FluidTrivialParam::TCritical)
+    /// Reciprocal reduced temperature = [`TReducing`](FluidTrivialParam::TReducing) /
     /// [`T`](FluidParam::T) **\[dimensionless\]**.
     #[strum(to_string = "Tau")]
     Tau = 23,
 
-    /// Reduced density = [`DMass`](FluidParam::DMass)/
-    /// [`DMassCritical`](FluidTrivialParam::DMassCritical) **\[dimensionless\]**.
+    /// Reduced density = [`DMolar`](FluidParam::DMolar) /
+    /// [`DMolarReducing`](FluidTrivialParam::DMolarReducing) **\[dimensionless\]**.
     #[strum(to_string = "Delta")]
     Delta = 24,
 
