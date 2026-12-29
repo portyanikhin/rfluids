@@ -18,7 +18,10 @@ macro_rules! declare_config {
         /// Each field corresponds directly to a `CoolProp` configuration parameter and
         /// is synchronized with the underlying `CoolProp` library when
         /// [`config::set`](crate::config::set) or [`config::update`](crate::config::update)
-        /// is called.
+        /// is called. Values loaded externally by `CoolProp` from `COOLPROP_*` environment
+        /// variables are not reflected here until synchronized via
+        /// [`config::set`](crate::config::set) or [`config::reset`](crate::config::reset); see
+        /// [Environment Variables](crate::config#environment-variables).
         ///
         /// # [`serde`](https://crates.io/crates/serde) Support
         ///
