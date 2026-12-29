@@ -1,7 +1,7 @@
 // cSpell:disable
 
 use super::{
-    Fluid, FluidOutputError, FluidPhaseError, OutputResult, StateResult,
+    Fluid, FluidOutputError, FluidPhaseError, FluidStateError, OutputResult, StateResult,
     common::{cached_output, guard},
 };
 use crate::{
@@ -672,7 +672,20 @@ impl Fluid {
     ///
     /// - [`Fluid::in_state`](crate::fluid::Fluid::in_state)
     pub fn update(&mut self, input1: FluidInput, input2: FluidInput) -> StateResult<&mut Self> {
-        self.inner_update(input1, input2)?;
+        if let Err(err) = self.inner_update(input1, input2) {
+            if let FluidStateError::UpdateFailed(_) = err {
+                let prev = self.update_request.unwrap();
+                let current_phase = self.specified_phase;
+                if current_phase != prev.phase {
+                    self.inner_specify_phase(prev.phase).unwrap();
+                }
+                self.backend_mut().update(prev.input_pair, prev.value1, prev.value2).unwrap();
+                if current_phase != prev.phase {
+                    self.inner_specify_phase(current_phase).unwrap();
+                }
+            }
+            return Err(err);
+        }
         Ok(self)
     }
 
@@ -800,10 +813,7 @@ mod tests {
     use super::*;
     use crate::{
         Undefined,
-        fluid::{
-            FluidStateError,
-            backend::{Backend, BaseBackend},
-        },
+        fluid::backend::{Backend, BaseBackend},
         io::FluidTrivialParam,
         native::CoolPropError,
         substance::*,
