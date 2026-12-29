@@ -765,6 +765,74 @@ pub enum Pure {
     #[strum(to_string = "SES36")]
     SES36,
 
+    /// Sulfur dioxide.
+    ///
+    /// # See Also
+    ///
+    /// - [Sulfur dioxide](https://coolprop.org/fluid_properties/fluids/SulfurDioxide.html)
+    #[strum(to_string = "SulfurDioxide", serialize = "SO2")]
+    SulfurDioxide,
+
+    /// Sulfur hexafluoride.
+    ///
+    /// # See Also
+    ///
+    /// - [Sulfur hexafluoride](https://coolprop.org/fluid_properties/fluids/SulfurHexafluoride.html)
+    #[strum(to_string = "SulfurHexafluoride", serialize = "SF6")]
+    SulfurHexafluoride,
+
+    /// Tetrahydrofuran.
+    ///
+    /// # See Also
+    ///
+    /// - [Tetrahydrofuran](https://coolprop.org/fluid_properties/fluids/Tetrahydrofuran.html)
+    #[strum(to_string = "Tetrahydrofuran", serialize = "THF")]
+    Tetrahydrofuran,
+
+    /// Toluene.
+    ///
+    /// # See Also
+    ///
+    /// - [Toluene](https://coolprop.org/fluid_properties/fluids/Toluene.html)
+    #[strum(to_string = "Toluene")]
+    Toluene,
+
+    /// trans-2-Butene.
+    ///
+    /// # See Also
+    ///
+    /// - [trans-2-Butene](https://coolprop.org/fluid_properties/fluids/trans-2-Butene.html)
+    #[strum(to_string = "trans-2-Butene", serialize = "T2BUTENE")]
+    trans2Butene,
+
+    /// Vinyl chloride.
+    ///
+    /// # See Also
+    ///
+    /// - [Vinyl chloride](https://coolprop.org/fluid_properties/fluids/VinylChloride.html)
+    #[strum(to_string = "VinylChloride", serialize = "Chloroethene")]
+    VinylChloride,
+
+    /// Water.
+    ///
+    /// # See Also
+    ///
+    /// - [Water](https://coolprop.org/fluid_properties/fluids/Water.html)
+    #[strum(to_string = "Water", serialize = "H2O")]
+    Water,
+
+    /// Xenon.
+    ///
+    /// # See Also
+    ///
+    /// - [Xenon](https://coolprop.org/fluid_properties/fluids/Xenon.html)
+    #[strum(to_string = "Xenon", serialize = "Xe")]
+    Xenon,
+
+    // Refrigerant (`R*`) variants are declared after named substances so `EnumString`
+    // resolves `"SulfurDioxide"` and `"SulfurHexafluoride"` to the canonical variants
+    // (`CoolProp` does not recognize `"R764"` or `"R846"` natively, so those alias
+    // variants share these `to_string` values).
     /// Refrigerant R11 -- trichlorofluoromethane.
     ///
     /// # See Also
@@ -1316,70 +1384,6 @@ pub enum Pure {
     /// - [R1336mzz(Z)](https://coolprop.org/fluid_properties/fluids/R1336mzz%28Z%29.html)
     #[strum(to_string = "R1336mzz(Z)", serialize = "R1336mzzZ")]
     R1336mzzZ,
-
-    /// Sulfur dioxide.
-    ///
-    /// # See Also
-    ///
-    /// - [Sulfur dioxide](https://coolprop.org/fluid_properties/fluids/SulfurDioxide.html)
-    #[strum(to_string = "SulfurDioxide", serialize = "SO2")]
-    SulfurDioxide,
-
-    /// Sulfur hexafluoride.
-    ///
-    /// # See Also
-    ///
-    /// - [Sulfur hexafluoride](https://coolprop.org/fluid_properties/fluids/SulfurHexafluoride.html)
-    #[strum(to_string = "SulfurHexafluoride", serialize = "SF6")]
-    SulfurHexafluoride,
-
-    /// Tetrahydrofuran.
-    ///
-    /// # See Also
-    ///
-    /// - [Tetrahydrofuran](https://coolprop.org/fluid_properties/fluids/Tetrahydrofuran.html)
-    #[strum(to_string = "Tetrahydrofuran", serialize = "THF")]
-    Tetrahydrofuran,
-
-    /// Toluene.
-    ///
-    /// # See Also
-    ///
-    /// - [Toluene](https://coolprop.org/fluid_properties/fluids/Toluene.html)
-    #[strum(to_string = "Toluene")]
-    Toluene,
-
-    /// trans-2-Butene.
-    ///
-    /// # See Also
-    ///
-    /// - [trans-2-Butene](https://coolprop.org/fluid_properties/fluids/trans-2-Butene.html)
-    #[strum(to_string = "trans-2-Butene", serialize = "T2BUTENE")]
-    trans2Butene,
-
-    /// Vinyl chloride.
-    ///
-    /// # See Also
-    ///
-    /// - [Vinyl chloride](https://coolprop.org/fluid_properties/fluids/VinylChloride.html)
-    #[strum(to_string = "VinylChloride", serialize = "Chloroethene")]
-    VinylChloride,
-
-    /// Water.
-    ///
-    /// # See Also
-    ///
-    /// - [Water](https://coolprop.org/fluid_properties/fluids/Water.html)
-    #[strum(to_string = "Water", serialize = "H2O")]
-    Water,
-
-    /// Xenon.
-    ///
-    /// # See Also
-    ///
-    /// - [Xenon](https://coolprop.org/fluid_properties/fluids/Xenon.html)
-    #[strum(to_string = "Xenon", serialize = "Xe")]
-    Xenon,
 }
 
 impl Pure {
@@ -1532,6 +1536,7 @@ mod tests {
     use std::str::FromStr;
 
     use rstest::*;
+    use strum::IntoEnumIterator;
 
     use super::{Pure::*, *};
 
@@ -1616,6 +1621,15 @@ mod tests {
     #[case(PropyleneGlycol, "PropyleneGlycol")]
     #[case(Propyne, "Propyne")]
     #[case(pXylene, "p-Xylene")]
+    #[case(SES36, "SES36")]
+    #[case(SulfurDioxide, "SulfurDioxide")]
+    #[case(SulfurHexafluoride, "SulfurHexafluoride")]
+    #[case(Tetrahydrofuran, "Tetrahydrofuran")]
+    #[case(Toluene, "Toluene")]
+    #[case(trans2Butene, "trans-2-Butene")]
+    #[case(VinylChloride, "VinylChloride")]
+    #[case(Water, "Water")]
+    #[case(Xenon, "Xenon")]
     #[case(R11, "R11")]
     #[case(R12, "R12")]
     #[case(R13, "R13")]
@@ -1685,15 +1699,6 @@ mod tests {
     #[case(R1270, "R1270")]
     #[case(R1336mzzE, "R1336mzz(E)")]
     #[case(R1336mzzZ, "R1336mzz(Z)")]
-    #[case(SES36, "SES36")]
-    #[case(SulfurDioxide, "SulfurDioxide")]
-    #[case(SulfurHexafluoride, "SulfurHexafluoride")]
-    #[case(Tetrahydrofuran, "Tetrahydrofuran")]
-    #[case(Toluene, "Toluene")]
-    #[case(trans2Butene, "trans-2-Butene")]
-    #[case(VinylChloride, "VinylChloride")]
-    #[case(Water, "Water")]
-    #[case(Xenon, "Xenon")]
     fn as_str(#[case] sut: Pure, #[case] expected: &str) {
         // When
         let str = sut.as_ref();
@@ -1787,6 +1792,15 @@ mod tests {
     #[case(vec!["PropyleneGlycol", "1,2-Propanediol", "PGLYCOL", "PG"], PropyleneGlycol)]
     #[case(vec!["Propyne"], Propyne)]
     #[case(vec!["p-Xylene", "pXylene",  "PC8H10"], pXylene)]
+    #[case(vec!["SES36"], SES36)]
+    #[case(vec!["SulfurDioxide", "SO2"], SulfurDioxide)]
+    #[case(vec!["SulfurHexafluoride", "SF6"], SulfurHexafluoride)]
+    #[case(vec!["Tetrahydrofuran", "THF"], Tetrahydrofuran)]
+    #[case(vec!["Toluene"], Toluene)]
+    #[case(vec!["trans-2-Butene", "T2BUTENE"], trans2Butene)]
+    #[case(vec!["VinylChloride", "Chloroethene"], VinylChloride)]
+    #[case(vec!["Water", "H2O"], Water)]
+    #[case(vec!["Xenon", "Xe"], Xenon)]
     #[case(vec!["R11"], R11)]
     #[case(vec!["R12"], R12)]
     #[case(vec!["R13"], R13)]
@@ -1827,10 +1841,10 @@ mod tests {
     #[case(vec!["R407C"], R407C)]
     #[case(vec!["R410A"], R410A)]
     #[case(vec!["R507A"], R507A)]
-    #[case(vec!["R600a"], R600a)]
     #[case(vec!["R600"], R600)]
-    #[case(vec!["R601a"], R601a)]
+    #[case(vec!["R600a"], R600a)]
     #[case(vec!["R601"], R601)]
+    #[case(vec!["R601a"], R601a)]
     #[case(vec!["R702"], R702)]
     #[case(vec!["R704"], R704)]
     #[case(vec!["R717"], R717)]
@@ -1841,8 +1855,8 @@ mod tests {
     #[case(vec!["R732"], R732)]
     #[case(vec!["R740"], R740)]
     #[case(vec!["R744"], R744)]
-    #[case(vec!["R764", "SulfurDioxide"], R764)]
-    #[case(vec!["R846", "SulfurHexafluoride"], R846)]
+    #[case(vec!["R764"], R764)]
+    #[case(vec!["R846"], R846)]
     #[case(vec!["R1123", "Trifluoroethylene", "HFO1123"], R1123)]
     #[case(vec!["R1130(E)", "trans-1,2-dichloroethene", "R1130E"], R1130E)]
     #[case(vec!["R1132(E)", "trans-1,2-difluoroethene", "R1132E"], R1132E)]
@@ -1856,15 +1870,6 @@ mod tests {
     #[case(vec!["R1270"], R1270)]
     #[case(vec!["R1336mzz(E)", "R1336mzzE"], R1336mzzE)]
     #[case(vec!["R1336mzz(Z)", "R1336mzzZ"], R1336mzzZ)]
-    #[case(vec!["SES36"], SES36)]
-    #[case(vec!["SO2"], SulfurDioxide)]
-    #[case(vec!["SF6"], SulfurHexafluoride)]
-    #[case(vec!["Tetrahydrofuran", "THF"], Tetrahydrofuran)]
-    #[case(vec!["Toluene"], Toluene)]
-    #[case(vec!["trans-2-Butene", "T2BUTENE"], trans2Butene)]
-    #[case(vec!["VinylChloride", "Chloroethene"], VinylChloride)]
-    #[case(vec!["Water", "H2O"], Water)]
-    #[case(vec!["Xenon", "Xe"], Xenon)]
     fn from_valid_str(#[case] valid: Vec<&str>, #[case] expected: Pure) {
         for s in valid {
             // When
@@ -1888,6 +1893,26 @@ mod tests {
         // Then
         assert!(res1.is_err());
         assert!(res2.is_err());
+    }
+
+    #[test]
+    fn from_str_round_trip() {
+        for sut in Pure::iter() {
+            // Given
+            let expected = match sut {
+                R764 => SulfurDioxide,
+                R846 => SulfurHexafluoride,
+                other => other,
+            };
+
+            // When
+            let res1 = Pure::from_str(sut.as_ref());
+            let res2 = Pure::try_from(sut.as_ref());
+
+            // Then
+            assert_eq!(res1, Ok(expected));
+            assert_eq!(res2, Ok(expected));
+        }
     }
 
     #[rstest]
