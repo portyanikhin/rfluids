@@ -1270,6 +1270,181 @@ mod tests {
     }
 
     #[rstest]
+    fn update_invalid_state_previous_state(ctx: Context) {
+        // Given
+        let Context { temperature, water, .. } = ctx;
+        let reference = ctx.sut(water);
+        let expected_density = reference.density().unwrap();
+        let expected_entropy = reference.entropy().unwrap();
+        let mut sut = ctx.sut(water);
+        let expected_enthalpy = sut.enthalpy().unwrap();
+        let expected_request = sut.update_request;
+        let expected_outputs = sut.outputs.clone();
+
+        // When
+        let res = sut.update(FluidInput::pressure(-1.0), temperature);
+
+        // Then
+        assert!(matches!(res, Err(FluidStateError::UpdateFailed(_))));
+        assert_eq!(sut.update_request, expected_request);
+        assert_eq!(sut.outputs, expected_outputs);
+        assert_eq!(sut.enthalpy(), Ok(expected_enthalpy));
+        assert_relative_eq!(sut.density().unwrap(), expected_density);
+        assert_relative_eq!(sut.entropy().unwrap(), expected_entropy);
+        assert_eq!(sut.phase(), Phase::Liquid);
+    }
+
+    #[rstest]
+    fn update_invalid_state_specified_phase(ctx: Context) {
+        // Given
+        let Context { pressure, temperature, water, .. } = ctx;
+        let reference = ctx.sut(water);
+        let expected_density = reference.density().unwrap();
+        let expected_entropy = reference.entropy().unwrap();
+        let mut sut = ctx.sut(water);
+        let expected_enthalpy = sut.enthalpy().unwrap();
+        assert_eq!(sut.phase(), Phase::Liquid);
+        sut.specify_phase(Phase::Gas).unwrap();
+        let expected_request = sut.update_request;
+        let expected_outputs = sut.outputs.clone();
+
+        // When
+        let res = sut.update(pressure, temperature);
+
+        // Then
+        assert!(matches!(res, Err(FluidStateError::UpdateFailed(_))));
+        assert_eq!(sut.specified_phase(), Phase::Gas);
+        assert_eq!(sut.update_request, expected_request);
+        assert_eq!(sut.outputs, expected_outputs);
+        assert_eq!(sut.phase(), Phase::Liquid);
+        assert_eq!(sut.enthalpy(), Ok(expected_enthalpy));
+        assert_relative_eq!(sut.density().unwrap(), expected_density);
+        assert_relative_eq!(sut.entropy().unwrap(), expected_entropy);
+        assert!(sut.update(pressure, temperature).is_err());
+        assert!(sut.update(pressure, FluidInput::temperature(423.15)).is_ok());
+        assert_eq!(sut.phase(), Phase::Gas);
+    }
+
+    #[rstest]
+    fn update_invalid_state_imposed_phase(ctx: Context) {
+        // Given
+        let Context { pressure, water, .. } = ctx;
+        let superheated_t = FluidInput::temperature(374.15);
+        let reference = Fluid::from(water)
+            .specify_phase(Phase::Liquid)
+            .unwrap()
+            .in_state(pressure, superheated_t)
+            .unwrap();
+        let expected_density = reference.density().unwrap();
+        let mut sut = Fluid::from(water)
+            .specify_phase(Phase::Liquid)
+            .unwrap()
+            .in_state(pressure, superheated_t)
+            .unwrap();
+        let expected_request = sut.update_request;
+        let expected_outputs = sut.outputs.clone();
+
+        // When
+        let res = sut.update(pressure, FluidInput::temperature(-1.0));
+
+        // Then
+        assert!(matches!(res, Err(FluidStateError::UpdateFailed(_))));
+        assert_eq!(sut.specified_phase(), Phase::Liquid);
+        assert_eq!(sut.update_request, expected_request);
+        assert_eq!(sut.outputs, expected_outputs);
+        assert_eq!(sut.phase(), Phase::Liquid);
+        assert_relative_eq!(sut.density().unwrap(), expected_density);
+        assert!(sut.density().unwrap() > 900.0);
+    }
+
+    #[rstest]
+    fn update_invalid_state_after_unspecify_phase(ctx: Context) {
+        // Given
+        let Context { pressure, water, .. } = ctx;
+        let superheated_t = FluidInput::temperature(374.15);
+        let reference = Fluid::from(water)
+            .specify_phase(Phase::Liquid)
+            .unwrap()
+            .in_state(pressure, superheated_t)
+            .unwrap();
+        let expected_density = reference.density().unwrap();
+        let mut sut = Fluid::from(water)
+            .specify_phase(Phase::Liquid)
+            .unwrap()
+            .in_state(pressure, superheated_t)
+            .unwrap();
+        sut.unspecify_phase();
+        let expected_request = sut.update_request;
+        let expected_outputs = sut.outputs.clone();
+
+        // When
+        let res = sut.update(FluidInput::pressure(-1.0), superheated_t);
+
+        // Then
+        assert!(matches!(res, Err(FluidStateError::UpdateFailed(_))));
+        assert_eq!(sut.specified_phase(), Phase::NotImposed);
+        assert_eq!(sut.update_request, expected_request);
+        assert_eq!(sut.outputs, expected_outputs);
+        assert_eq!(sut.phase(), Phase::Liquid);
+        assert_relative_eq!(sut.density().unwrap(), expected_density);
+        assert!(sut.density().unwrap() > 900.0);
+        sut.update(pressure, superheated_t).unwrap();
+        assert_eq!(sut.phase(), Phase::Gas);
+    }
+
+    #[rstest]
+    fn update_invalid_state_changed_specified_phase(ctx: Context) {
+        // Given
+        let Context { pressure, temperature, water, .. } = ctx;
+        let superheated_t = FluidInput::temperature(374.15);
+        let reference = Fluid::from(water)
+            .specify_phase(Phase::Liquid)
+            .unwrap()
+            .in_state(pressure, superheated_t)
+            .unwrap();
+        let expected_density = reference.density().unwrap();
+        let mut sut = Fluid::from(water)
+            .specify_phase(Phase::Liquid)
+            .unwrap()
+            .in_state(pressure, superheated_t)
+            .unwrap();
+        sut.specify_phase(Phase::Gas).unwrap();
+        let expected_request = sut.update_request;
+        let expected_outputs = sut.outputs.clone();
+
+        // When
+        let res = sut.update(pressure, temperature);
+
+        // Then
+        assert!(matches!(res, Err(FluidStateError::UpdateFailed(_))));
+        assert_eq!(sut.specified_phase(), Phase::Gas);
+        assert_eq!(sut.update_request, expected_request);
+        assert_eq!(sut.outputs, expected_outputs);
+        assert_relative_eq!(sut.density().unwrap(), expected_density);
+        assert!(sut.density().unwrap() > 900.0);
+    }
+
+    #[rstest]
+    fn update_invalid_state_pg(ctx: Context) {
+        // Given
+        let Context { pressure, pg, .. } = ctx;
+        let reference = ctx.sut(pg);
+        let expected_density = reference.density().unwrap();
+        let mut sut = ctx.sut(pg);
+        let expected_request = sut.update_request;
+        let expected_outputs = sut.outputs.clone();
+
+        // When
+        let res = sut.update(pressure, FluidInput::temperature(-10.0));
+
+        // Then
+        assert!(matches!(res, Err(FluidStateError::UpdateFailed(_))));
+        assert_eq!(sut.update_request, expected_request);
+        assert_eq!(sut.outputs, expected_outputs);
+        assert_relative_eq!(sut.density().unwrap(), expected_density);
+    }
+
+    #[rstest]
     fn in_state_valid_inputs(ctx: Context) {
         // Given
         let Context { pressure, temperature, water, .. } = ctx;
