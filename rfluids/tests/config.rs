@@ -1,11 +1,13 @@
 use std::{
+    env,
     path::{Path, PathBuf},
+    process::Command,
     sync::{Mutex, PoisonError},
 };
 
 use rfluids::{
     config::{self, Config, ConfigError},
-    io::ConfigKey,
+    io::{ConfigKey, SubstanceParam},
     native::{CoolProp, CoolPropError},
     substance::{Pure, Substance},
 };
@@ -465,4 +467,113 @@ fn native_list_punctuation_aliases() {
     // Then
     assert_eq!(aliases_semicolon, expected);
     assert_eq!(aliases_comma, expected);
+}
+
+const ENV_CHILD_MARKER: &str = "RFLUIDS_CONFIG_ENV_CHILD";
+const WATER_ALIASES_COMMA: &str = "water,WATER,H2O,h2o,R718";
+const WATER_ALIASES_SEMICOLON: &str = "water;WATER;H2O;h2o;R718";
+
+fn run_in_env_child(test_name: &str) {
+    let exe = env::current_exe().expect("test binary path should be available");
+    let output = Command::new(exe)
+        .args(["--exact", test_name, "--nocapture"])
+        .env("COOLPROP_LIST_STRING_DELIMITER", ";")
+        .env(ENV_CHILD_MARKER, "1")
+        .output()
+        .expect("child test process should spawn");
+    assert!(
+        output.status.success(),
+        "child test `{test_name}` failed\nstdout:\n{}\nstderr:\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr),
+    );
+}
+
+#[test]
+fn get_with_env_var() {
+    if env::var_os(ENV_CHILD_MARKER).is_none() {
+        run_in_env_child("get_with_env_var");
+        return;
+    }
+
+    // When
+    let raw_aliases = CoolProp::get_substance_param(Pure::Water, SubstanceParam::Aliases);
+    let cfg = config::get();
+
+    // Then
+    assert_eq!(raw_aliases.as_deref(), Some(WATER_ALIASES_SEMICOLON));
+    assert_eq!(cfg.list_punctuation, ',');
+}
+
+#[test]
+fn set_with_env_var() {
+    if env::var_os(ENV_CHILD_MARKER).is_none() {
+        run_in_env_child("set_with_env_var");
+        return;
+    }
+
+    // Given
+    assert_eq!(
+        CoolProp::get_substance_param(Pure::Water, SubstanceParam::Aliases).as_deref(),
+        Some(WATER_ALIASES_SEMICOLON)
+    );
+    assert_eq!(config::get().list_punctuation, ',');
+
+    // When
+    config::set(Config::default()).unwrap();
+    let raw_aliases = CoolProp::get_substance_param(Pure::Water, SubstanceParam::Aliases);
+    let aliases = Pure::Water.aliases();
+
+    // Then
+    assert_eq!(raw_aliases.as_deref(), Some(WATER_ALIASES_COMMA));
+    assert_eq!(aliases, vec!["water", "WATER", "H2O", "h2o", "R718"]);
+}
+
+#[test]
+fn update_with_env_var() {
+    if env::var_os(ENV_CHILD_MARKER).is_none() {
+        run_in_env_child("update_with_env_var");
+        return;
+    }
+
+    // Given
+    assert_eq!(
+        CoolProp::get_substance_param(Pure::Water, SubstanceParam::Aliases).as_deref(),
+        Some(WATER_ALIASES_SEMICOLON)
+    );
+
+    // When
+    config::update(|cfg| {
+        cfg.debug_level = 1;
+        cfg.list_punctuation = ',';
+    })
+    .unwrap();
+    let raw_aliases = CoolProp::get_substance_param(Pure::Water, SubstanceParam::Aliases);
+
+    // Then
+    assert_eq!(CoolProp::get_debug_level(), 1);
+    assert_eq!(config::get().debug_level, 1);
+    assert_eq!(raw_aliases.as_deref(), Some(WATER_ALIASES_SEMICOLON));
+}
+
+#[test]
+fn reset_with_env_var() {
+    if env::var_os(ENV_CHILD_MARKER).is_none() {
+        run_in_env_child("reset_with_env_var");
+        return;
+    }
+
+    // Given
+    assert_eq!(
+        CoolProp::get_substance_param(Pure::Water, SubstanceParam::Aliases).as_deref(),
+        Some(WATER_ALIASES_SEMICOLON)
+    );
+
+    // When
+    config::reset();
+    let raw_aliases = CoolProp::get_substance_param(Pure::Water, SubstanceParam::Aliases);
+
+    // Then
+    assert_eq!(raw_aliases.as_deref(), Some(WATER_ALIASES_COMMA));
+    assert_eq!(config::get(), Config::default());
 }
