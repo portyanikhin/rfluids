@@ -419,13 +419,15 @@ impl Fluid {
     }
 
     /// Phase state.
+    ///
+    /// Returns [`Phase::Unknown`] if `CoolProp` fails to calculate the phase or returns an
+    /// unrecognized phase code.
     #[must_use]
     pub fn phase(&self) -> Phase {
-        Phase::try_from(
-            self.non_negative_output(FluidParam::Phase)
-                .unwrap_or(f64::from(u8::from(Phase::Unknown))),
-        )
-        .unwrap()
+        self.output(FluidParam::Phase)
+            .ok()
+            .and_then(|value| Phase::try_from(value).ok())
+            .unwrap_or(Phase::Unknown)
     }
 
     /// Phase identification parameter **\[dimensionless\]**.
@@ -765,10 +767,6 @@ impl Fluid {
         self.output(key).and_then(|value| guard(key.into(), value, |x| x > 0.0))
     }
 
-    fn non_negative_output(&self, key: FluidParam) -> OutputResult<f64> {
-        self.output(key).and_then(|value| guard(key.into(), value, |x| x >= 0.0))
-    }
-
     fn output(&self, key: FluidParam) -> OutputResult<f64> {
         cached_output(&self.outputs, &self.backend, key, |e| {
             FluidOutputError::CalculationFailed(key, e)
@@ -1056,6 +1054,44 @@ mod tests {
         // Given
         let Context { pg, .. } = ctx;
         let sut = ctx.sut(pg);
+
+        // When
+        let res = sut.phase();
+
+        // Then
+        assert_eq!(res, Phase::Unknown);
+    }
+
+    #[rstest]
+    fn phase_invalid_output(
+        ctx: Context,
+        #[values(-1.0, 5.5, 9.0, 255.0, 1e30, f64::NAN, f64::INFINITY, f64::NEG_INFINITY)]
+        invalid: f64,
+    ) {
+        // Given
+        let Context { water, .. } = ctx;
+        let mut sut = ctx.sut(water);
+        sut.outputs.get_mut().insert(FluidParam::Phase, Ok(invalid));
+
+        // When
+        let res = sut.phase();
+
+        // Then
+        assert_eq!(res, Phase::Unknown);
+    }
+
+    #[rstest]
+    fn phase_output_error(ctx: Context) {
+        // Given
+        let Context { water, .. } = ctx;
+        let mut sut = ctx.sut(water);
+        sut.outputs.get_mut().insert(
+            FluidParam::Phase,
+            Err(FluidOutputError::CalculationFailed(
+                FluidParam::Phase,
+                CoolPropError::NonFiniteOutput,
+            )),
+        );
 
         // When
         let res = sut.phase();
