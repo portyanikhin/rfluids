@@ -6,7 +6,7 @@ use std::{
 use rfluids::{
     config::{self, Config, ConfigError},
     io::ConfigKey,
-    native::CoolProp,
+    native::{CoolProp, CoolPropError},
     substance::{Pure, Substance},
 };
 use rstest::*;
@@ -395,6 +395,34 @@ fn native_set_config_invalid_value() {
     // Then
     assert!(res.is_err());
     assert_eq!(config::get(), before);
+}
+
+#[rstest]
+#[case(ConfigKey::MaxTableDirSizeInGb)]
+#[case("MAXIMUM_TABLE_DIRECTORY_SIZE_IN_GB")]
+fn native_set_config_non_finite_float(
+    #[case] key: impl AsRef<str>,
+    #[values(f64::NAN, f64::INFINITY, f64::NEG_INFINITY)] value: f64,
+) {
+    let _guard = CONFIG_TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    config::reset();
+
+    // Given
+    let before = config::get();
+
+    // When
+    let res = CoolProp::set_config(key, value);
+
+    // Then
+    assert_eq!(
+        res,
+        Err(CoolPropError::NonFiniteConfigValue {
+            key: "MAXIMUM_TABLE_DIRECTORY_SIZE_IN_GB".into(),
+        })
+    );
+    assert_eq!(config::get(), before);
+    assert!(config::update(|cfg| cfg.debug_level = 1).is_ok());
+    config::reset();
 }
 
 #[rstest]

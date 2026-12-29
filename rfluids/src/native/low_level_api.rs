@@ -760,6 +760,27 @@ mod tests {
         );
     }
 
+    #[rstest]
+    #[case("INCOMP", "MPG", |v| vec![v])]
+    #[case("HEOS", "Water&Ethanol", |v| vec![v, 0.5])]
+    #[case("HEOS", "Water&Ethanol", |v| vec![0.5, v])]
+    fn set_fractions_non_finite(
+        #[case] backend: &str,
+        #[case] composition_id: &str,
+        #[case] fractions: fn(f64) -> Vec<f64>,
+        #[values(f64::NAN, f64::INFINITY, f64::NEG_INFINITY)] value: f64,
+    ) {
+        // Given
+        let mut sut = AbstractState::new(backend, composition_id).unwrap();
+        let fractions = fractions(value);
+
+        // When
+        let res = sut.set_fractions(&fractions).unwrap_err();
+
+        // Then
+        assert_eq!(res, CoolPropError::NonFiniteInput { arg: "fractions" });
+    }
+
     #[test]
     fn update_valid_inputs() {
         // Given
@@ -785,6 +806,36 @@ mod tests {
             res,
             CoolPropError::Native("Error: Input vapor quality [Q] must be between 0 and 1".into())
         );
+    }
+
+    #[rstest]
+    fn update_non_finite_input1(
+        #[values("HEOS", "IF97")] backend: &str,
+        #[values(f64::NAN, f64::INFINITY, f64::NEG_INFINITY)] value: f64,
+    ) {
+        // Given
+        let mut sut = AbstractState::new(backend, "Water").unwrap();
+
+        // When
+        let res = sut.update(FluidInputPair::PT, value, 293.15).unwrap_err();
+
+        // Then
+        assert_eq!(res, CoolPropError::NonFiniteInput { arg: "input1" });
+    }
+
+    #[rstest]
+    fn update_non_finite_input2(
+        #[values("HEOS", "IF97")] backend: &str,
+        #[values(f64::NAN, f64::INFINITY, f64::NEG_INFINITY)] value: f64,
+    ) {
+        // Given
+        let mut sut = AbstractState::new(backend, "Water").unwrap();
+
+        // When
+        let res = sut.update(FluidInputPair::PT, 101_325.0, value).unwrap_err();
+
+        // Then
+        assert_eq!(res, CoolPropError::NonFiniteInput { arg: "input2" });
     }
 
     #[test]
