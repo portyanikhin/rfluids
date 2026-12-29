@@ -391,6 +391,10 @@ impl TryFrom<&SubstanceWithBackend> for AbstractState {
     /// Tries to create and return a new [`AbstractState`] instance
     /// from a borrowed [`SubstanceWithBackend`].
     ///
+    /// For [`CustomMix`](crate::substance::CustomMix), components are converted to mole fractions
+    /// and ordered consistently with
+    /// [`Substance::composition_id`](crate::substance::Substance::composition_id).
+    ///
     /// # Errors
     ///
     /// Returns a [`CoolPropError`] for invalid backends or unsupported mixtures.
@@ -415,11 +419,10 @@ impl TryFrom<&SubstanceWithBackend> for AbstractState {
                     (Cow::Borrowed(binary_mix.kind().into()), Some(vec![binary_mix.fraction()]))
                 }
                 Substance::CustomMix(custom_mix) => {
-                    let mix = custom_mix.clone().into_mole_based();
-                    let (components, fractions): (Vec<&str>, Vec<f64>) = mix
-                        .components()
-                        .iter()
-                        .map(|component| (component.0.as_ref(), component.1))
+                    let (components, fractions): (Vec<&'static str>, Vec<f64>) = custom_mix
+                        .sorted_mole_components()
+                        .into_iter()
+                        .map(|(pure, fraction)| (<&'static str>::from(pure), fraction))
                         .unzip();
                     (Cow::Owned(components.join("&")), Some(fractions))
                 }
@@ -437,6 +440,10 @@ impl TryFrom<SubstanceWithBackend> for AbstractState {
 
     /// Tries to create and return a new [`AbstractState`] instance
     /// from an owned [`SubstanceWithBackend`].
+    ///
+    /// For [`CustomMix`](crate::substance::CustomMix), components are converted to mole fractions
+    /// and ordered consistently with
+    /// [`Substance::composition_id`](crate::substance::Substance::composition_id).
     ///
     /// # Errors
     ///
@@ -480,6 +487,7 @@ mod tests {
     use crate::{
         fluid::backend::BaseBackend,
         io::{FluidInputPair, FluidParam, Phase},
+        native::common::StringBuffer,
         substance::*,
         test::assert_relative_eq,
     };
@@ -1046,5 +1054,80 @@ mod tests {
 
         // Then
         assert!(res.is_err());
+    }
+
+    #[rstest]
+    #[case(
+        || CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(),
+        "Water,Ethanol",
+        &[0.8, 0.2]
+    )]
+    #[case(
+        || CustomMix::mole_based([
+            (Pure::Methanol, 0.1),
+            (Pure::Ethanol, 0.1),
+            (Pure::Water, 0.8),
+        ])
+        .unwrap(),
+        "Water,Ethanol,Methanol",
+        &[0.8, 0.1, 0.1]
+    )]
+    #[case(
+        || CustomMix::mass_based([(Pure::R125, 0.5), (Pure::R32, 0.5)]).unwrap(),
+        "R32,R125",
+        &[0.697_614_699_375_862_4, 0.302_385_300_624_137_54]
+    )]
+    fn try_from_custom_mix_component_order(
+        #[case] make_mix: fn() -> CustomMix,
+        #[case] expected_names: &str,
+        #[case] expected_fractions: &[f64],
+    ) {
+        // Given
+        const ITERATIONS: usize = 16;
+
+        for _ in 0..ITERATIONS {
+            let value = Substance::from(make_mix()).into_with_default_backend();
+
+            // When
+            let sut = AbstractState::try_from(&value).unwrap();
+            let mut names = StringBuffer::default();
+            let mut err_buffer = ErrorBuffer::default();
+            let (err_code, err_message, err_buffer_capacity) = err_buffer.as_mut_parts();
+            sut.with_coolprop(|coolprop| unsafe {
+                coolprop.AbstractState_fluid_names(
+                    sut.handle,
+                    names.as_mut_ptr(),
+                    err_code,
+                    err_message,
+                    err_buffer_capacity,
+                );
+            });
+            err_buffer.into_result().unwrap();
+            let actual_names: String = names.into();
+
+            let mut actual_fractions = vec![0.0; expected_fractions.len()];
+            let mut count: c_long = 0;
+            let mut err_buffer = ErrorBuffer::default();
+            let (err_code, err_message, err_buffer_capacity) = err_buffer.as_mut_parts();
+            sut.with_coolprop(|coolprop| unsafe {
+                coolprop.AbstractState_get_mole_fractions(
+                    sut.handle,
+                    actual_fractions.as_mut_ptr(),
+                    actual_fractions.len() as c_long,
+                    &raw mut count,
+                    err_code,
+                    err_message,
+                    err_buffer_capacity,
+                );
+            });
+            err_buffer.into_result().unwrap();
+
+            // Then
+            assert_eq!(actual_names, expected_names);
+            assert_eq!(count, expected_fractions.len() as c_long);
+            for (actual, &expected) in actual_fractions.into_iter().zip(expected_fractions) {
+                assert_relative_eq!(actual, expected);
+            }
+        }
     }
 }
