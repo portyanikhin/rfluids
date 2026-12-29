@@ -992,8 +992,12 @@ mod tests {
 
     #[rstest]
     #[case(-1.0)]
+    #[case(-0.9)]
     #[case(0.5)]
+    #[case(1.99)]
+    #[case(19.99)]
     #[case(255.0)]
+    #[case(255.5)]
     #[case(100e3)]
     #[case(f64::NAN)]
     #[case(f64::INFINITY)]

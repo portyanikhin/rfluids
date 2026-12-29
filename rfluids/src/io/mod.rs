@@ -49,9 +49,8 @@ pub use substance_param::*;
 use crate::ParseError;
 
 pub(crate) fn try_from<T: TryFrom<u8, Error = ParseError>>(value: f64) -> Result<T, ParseError> {
-    let val = value.trunc();
-    if !(f64::from(u8::MIN)..=f64::from(u8::MAX)).contains(&val) {
+    if !(f64::from(u8::MIN)..=f64::from(u8::MAX)).contains(&value) || value.fract() != 0.0 {
         return Err(ParseError::new::<T>(value));
     }
-    T::try_from(val as u8).map_err(|_| ParseError::new::<T>(value))
+    T::try_from(value as u8).map_err(|_| ParseError::new::<T>(value))
 }
