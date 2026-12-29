@@ -1,12 +1,16 @@
 use std::{
     collections::HashMap,
-    fmt::{Display, Formatter},
+    fmt::{Display, Formatter, Write},
+    sync::LazyLock,
 };
 
 use super::Pure;
 use crate::{
-    fluid::backend::DefaultBackend, io::FluidTrivialParam::MolarMass, native::AbstractState,
+    cache::OutputCache, fluid::backend::DefaultBackend, io::FluidTrivialParam::MolarMass,
+    native::AbstractState,
 };
+
+static MOLAR_MASSES: LazyLock<OutputCache<Pure, f64>> = LazyLock::new(OutputCache::new);
 
 /// [`CustomMix`] kind _(mole-based or mass-based)_.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -122,18 +126,10 @@ impl CustomMix {
     #[must_use]
     pub fn into_mole_based(self) -> Self {
         match self.kind {
-            CustomMixKind::MassBased => {
-                let mut components = self.components;
-                let mut sum = 0.0;
-                for (&pure, fraction) in &mut components {
-                    *fraction /= Self::molar_mass(pure);
-                    sum += *fraction;
-                }
-                for fraction in components.values_mut() {
-                    *fraction /= sum;
-                }
-                Self { kind: CustomMixKind::MoleBased, components }
-            }
+            CustomMixKind::MassBased => Self {
+                kind: CustomMixKind::MoleBased,
+                components: Self::mass_to_mole(&self.components).into_iter().collect(),
+            },
             CustomMixKind::MoleBased => self,
         }
     }
@@ -172,8 +168,10 @@ impl CustomMix {
     }
 
     pub(crate) fn sorted_mole_components(&self) -> Vec<(Pure, f64)> {
-        let mix = self.clone().into_mole_based();
-        let mut components: Vec<_> = mix.components.into_iter().collect();
+        let mut components: Vec<_> = match self.kind {
+            CustomMixKind::MoleBased => self.components.iter().map(|(&p, &f)| (p, f)).collect(),
+            CustomMixKind::MassBased => Self::mass_to_mole(&self.components),
+        };
         components.sort_by(|left, right| {
             right.1.total_cmp(&left.1).then_with(|| left.0.as_ref().cmp(right.0.as_ref()))
         });
@@ -208,18 +206,33 @@ impl CustomMix {
         Ok(())
     }
 
+    fn mass_to_mole(components: &HashMap<Pure, f64>) -> Vec<(Pure, f64)> {
+        let mut result: Vec<_> = components
+            .iter()
+            .map(|(&pure, &fraction)| (pure, fraction / Self::molar_mass(pure)))
+            .collect();
+        let sum: f64 = result.iter().map(|&(_, fraction)| fraction).sum();
+        for (_, fraction) in &mut result {
+            *fraction /= sum;
+        }
+        result
+    }
+
     fn molar_mass(component: Pure) -> f64 {
-        AbstractState::new(component.default_backend().name(), component.as_ref())
-            .unwrap()
-            .keyed_output(MolarMass)
-            .unwrap()
+        MOLAR_MASSES.get_or_compute(component, || {
+            AbstractState::new(component.default_backend().name(), component.as_ref())
+                .unwrap()
+                .keyed_output(MolarMass)
+                .unwrap()
+        })
     }
 }
 
 impl Display for CustomMix {
     /// Formats the mixture as its canonical `CoolProp` name using mole fractions.
     ///
-    /// Mass-based mixtures are converted to mole fractions internally via `CoolProp`.
+    /// Mass-based mixtures are converted to mole fractions internally via `CoolProp`
+    /// (pure-component molar masses are cached after the first lookup).
     /// Components are sorted first by mole fraction in descending order, then by name
     /// in alphabetical order.
     ///
@@ -233,12 +246,13 @@ impl Display for CustomMix {
     /// # Ok::<(), rfluids::Error>(())
     /// ```
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        let name = self
-            .sorted_mole_components()
-            .into_iter()
-            .map(|(pure, fraction)| format!("{pure}[{fraction}]"))
-            .collect::<Vec<_>>()
-            .join("&");
+        let mut name = String::new();
+        for (index, (pure, fraction)) in self.sorted_mole_components().into_iter().enumerate() {
+            if index > 0 {
+                name.push('&');
+            }
+            let _ = write!(name, "{pure}[{fraction}]");
+        }
         f.write_str(&name)
     }
 }
