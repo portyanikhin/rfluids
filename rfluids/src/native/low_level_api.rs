@@ -6,7 +6,7 @@ use coolprop_sys::{COOLPROP, bindings};
 use super::{
     CoolPropError, Result,
     common::{
-        ErrorBuffer, PhantomUnsync, c_string_trimmed, factory_requires_exclusive,
+        ErrorBuffer, PhantomUnsync, c_string_trimmed, check_finite, factory_requires_exclusive,
         state_requires_exclusive,
     },
 };
@@ -141,6 +141,9 @@ impl AbstractState {
     /// # Ok::<(), rfluids::native::CoolPropError>(())
     /// ```
     pub fn set_fractions(&mut self, fractions: &[f64]) -> Result<()> {
+        for &fraction in fractions {
+            check_finite("fractions", fraction)?;
+        }
         let mut err_buffer = ErrorBuffer::default();
         let (err_code, err_message, err_buffer_capacity) = err_buffer.as_mut_parts();
         self.with_coolprop(|coolprop| unsafe {
@@ -189,6 +192,8 @@ impl AbstractState {
         input1: f64,
         input2: f64,
     ) -> Result<()> {
+        check_finite("input1", input1)?;
+        check_finite("input2", input2)?;
         let mut err_buffer = ErrorBuffer::default();
         let (err_code, err_message, err_buffer_capacity) = err_buffer.as_mut_parts();
         self.with_coolprop(|coolprop| unsafe {

@@ -4,7 +4,7 @@ use coolprop_sys::{COOLPROP, ExclusiveAccess, bindings};
 
 use super::{
     CoolPropError, Result,
-    common::{c_string_trimmed, factory_requires_exclusive, get_error},
+    common::{c_string_trimmed, check_finite, factory_requires_exclusive, get_error},
 };
 use crate::io::Phase;
 
@@ -97,7 +97,9 @@ impl CoolProp {
         let exclusive = requires_exclusive(substance_name);
         let output_key = c_string_trimmed("output_key", output_key)?;
         let input1_key = c_string_trimmed("input1_key", input1_key)?;
+        check_finite("input1_value", input1_value)?;
         let input2_key = c_string_trimmed("input2_key", input2_key)?;
+        check_finite("input2_value", input2_value)?;
         let substance_name = c_string_trimmed("substance_name", substance_name)?;
         let call = |coolprop: &bindings::CoolProp| unsafe {
             coolprop.PropsSI(
@@ -162,8 +164,11 @@ impl CoolProp {
     ) -> Result<f64> {
         let output_key = c_string_trimmed("output_key", output_key)?;
         let input1_key = c_string_trimmed("input1_key", input1_key)?;
+        check_finite("input1_value", input1_value)?;
         let input2_key = c_string_trimmed("input2_key", input2_key)?;
+        check_finite("input2_value", input2_value)?;
         let input3_key = c_string_trimmed("input3_key", input3_key)?;
+        check_finite("input3_value", input3_value)?;
         call_shared_with_retry(|coolprop| unsafe {
             coolprop.HAPropsSI(
                 output_key.as_ptr(),

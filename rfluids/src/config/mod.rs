@@ -567,8 +567,9 @@ impl CoolProp {
     ///
     /// # Errors
     ///
-    /// Returns [`CoolPropError`](crate::native::CoolPropError) if the configuration
-    /// value is invalid.
+    /// Returns a [`CoolPropError`](crate::native::CoolPropError) if `key` or `value`
+    /// contains an interior NUL byte, if a floating-point `value` is not finite
+    /// (`NaN`, `+inf`, or `-inf`), or if `CoolProp` rejects the configuration value.
     ///
     /// # Examples
     ///
@@ -588,6 +589,7 @@ impl CoolProp {
     /// // Attempt to set invalid configuration values
     /// assert!(CoolProp::set_config("DONT_CHECK_PROPERTY_LIMITS", 'y').is_err());
     /// assert!(CoolProp::set_config("PHASE_ENVELOPE_STARTING_PRESSURE_PA", '0').is_err());
+    /// assert!(CoolProp::set_config("PHASE_ENVELOPE_STARTING_PRESSURE_PA", f64::NAN).is_err());
     /// assert!(CoolProp::set_config("LIST_STRING_DELIMITER", 42.0).is_err());
     /// assert!(CoolProp::set_config("ALTERNATIVE_REFPROP_PATH", true).is_err());
     ///

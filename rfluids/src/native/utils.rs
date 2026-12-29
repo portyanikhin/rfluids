@@ -3,7 +3,7 @@ use std::ffi::CString;
 use coolprop_sys::{COOLPROP, ExclusiveAccess, bindings};
 
 use super::{
-    CoolProp, Result,
+    CoolProp, CoolPropError, Result,
     common::{StringBuffer, c_string, get_error},
 };
 use crate::io::ConfigValue;
@@ -222,9 +222,12 @@ pub(crate) fn set_debug_level(level: u8) {
 }
 
 pub(crate) fn set_config(key: &str, value: &ConfigValue<'_>) -> Result<()> {
-    let key = c_string("key", key)?;
+    let c_key = c_string("key", key)?;
+    if matches!(value, ConfigValue::Float(val) if !val.is_finite()) {
+        return Err(CoolPropError::NonFiniteConfigValue { key: key.to_owned() });
+    }
     let coolprop = COOLPROP.exclusive_access();
-    set_config_with(&coolprop, &key, value)
+    set_config_with(&coolprop, &c_key, value)
 }
 
 fn set_config_with(

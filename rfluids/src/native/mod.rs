@@ -49,6 +49,20 @@ pub enum CoolPropError {
         /// Byte position of the interior NUL byte.
         pos: usize,
     },
+
+    /// Floating-point input value is not finite (`NaN`, `+inf`, or `-inf`).
+    #[error("input `{arg}` must be finite")]
+    NonFiniteInput {
+        /// Name of the invalid input argument.
+        arg: &'static str,
+    },
+
+    /// Floating-point configuration value is not finite (`NaN`, `+inf`, or `-inf`).
+    #[error("configuration value for `{key}` must be finite")]
+    NonFiniteConfigValue {
+        /// Configuration key whose value is invalid.
+        key: String,
+    },
 }
 
 /// A type alias for results returned by `CoolProp` native API.
