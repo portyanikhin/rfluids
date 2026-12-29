@@ -280,7 +280,7 @@ pub enum CustomMixError {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::VecDeque;
+    use std::{collections::VecDeque, sync::Barrier, thread};
 
     use approx::relative_eq;
     use rstest::*;
@@ -439,6 +439,55 @@ mod tests {
 
         // Then
         assert_eq!(res, expected);
+    }
+
+    #[test]
+    fn molar_mass_cache() {
+        // Given
+        let sut = CustomMix::mass_based([(Pure::R32, 0.5), (Pure::R125, 0.5)]).unwrap();
+
+        // When
+        let first = sut.to_string();
+        let second = sut.to_string();
+        let mole_based = sut.into_mole_based();
+
+        // Then
+        assert!(MOLAR_MASSES.contains_key(&Pure::R32));
+        assert!(MOLAR_MASSES.contains_key(&Pure::R125));
+        assert_eq!(first, "R32[0.6976146993758624]&R125[0.30238530062413754]");
+        assert_eq!(second, first);
+        assert_eq!(mole_based.to_string(), first);
+    }
+
+    #[test]
+    fn thread_safety() {
+        // Given
+        const THREADS: usize = 8;
+        let sut = CustomMix::mass_based([(Pure::Nitrogen, 0.78), (Pure::Oxygen, 0.22)]).unwrap();
+        let barrier = Barrier::new(THREADS);
+
+        // When
+        let results: Vec<String> = thread::scope(|scope| {
+            let handles = (0..THREADS)
+                .map(|_| {
+                    let sut = &sut;
+                    let barrier = &barrier;
+                    scope.spawn(move || {
+                        barrier.wait();
+                        sut.to_string()
+                    })
+                })
+                .collect::<Vec<_>>();
+            handles.into_iter().map(|h| h.join().expect("thread should not panic")).collect()
+        });
+
+        // Then
+        let expected = sut.to_string();
+        assert!(MOLAR_MASSES.contains_key(&Pure::Nitrogen));
+        assert!(MOLAR_MASSES.contains_key(&Pure::Oxygen));
+        for actual in results {
+            assert_eq!(actual, expected);
+        }
     }
 
     fn matches(mix: &CustomMix, expected: [(&str, f64); 2]) -> bool {
