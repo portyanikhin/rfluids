@@ -473,6 +473,29 @@ mod tests {
         assert_eq!(res, CoolPropError::InteriorNul { arg: "substance_name", pos: 5 });
     }
 
+    #[rstest]
+    fn props_si_non_finite_input1_value(
+        #[values(f64::NAN, f64::INFINITY, f64::NEG_INFINITY)] value: f64,
+    ) {
+        // When
+        let res = CoolProp::props_si("D", "P", value, "T", 293.15, "Water").unwrap_err();
+
+        // Then
+        assert_eq!(res, CoolPropError::NonFiniteInput { arg: "input1_value" });
+        assert_eq!(res.to_string(), "input `input1_value` must be finite");
+    }
+
+    #[rstest]
+    fn props_si_non_finite_input2_value(
+        #[values(f64::NAN, f64::INFINITY, f64::NEG_INFINITY)] value: f64,
+    ) {
+        // When
+        let res = CoolProp::props_si("D", "P", 101_325.0, "T", value, "Water").unwrap_err();
+
+        // Then
+        assert_eq!(res, CoolPropError::NonFiniteInput { arg: "input2_value" });
+    }
+
     #[test]
     fn ha_props_si_thread_safety() {
         // Given
@@ -590,6 +613,39 @@ mod tests {
 
         // Then
         assert_eq!(res, CoolPropError::InteriorNul { arg: "input3_key", pos: 1 });
+    }
+
+    #[rstest]
+    fn ha_props_si_non_finite_input1_value(
+        #[values(f64::NAN, f64::INFINITY, f64::NEG_INFINITY)] value: f64,
+    ) {
+        // When
+        let res = CoolProp::ha_props_si("W", "P", value, "T", 293.15, "R", 0.5).unwrap_err();
+
+        // Then
+        assert_eq!(res, CoolPropError::NonFiniteInput { arg: "input1_value" });
+    }
+
+    #[rstest]
+    fn ha_props_si_non_finite_input2_value(
+        #[values(f64::NAN, f64::INFINITY, f64::NEG_INFINITY)] value: f64,
+    ) {
+        // When
+        let res = CoolProp::ha_props_si("W", "P", 101_325.0, "T", value, "R", 0.5).unwrap_err();
+
+        // Then
+        assert_eq!(res, CoolPropError::NonFiniteInput { arg: "input2_value" });
+    }
+
+    #[rstest]
+    fn ha_props_si_non_finite_input3_value(
+        #[values(f64::NAN, f64::INFINITY, f64::NEG_INFINITY)] value: f64,
+    ) {
+        // When
+        let res = CoolProp::ha_props_si("W", "P", 101_325.0, "T", 293.15, "R", value).unwrap_err();
+
+        // Then
+        assert_eq!(res, CoolPropError::NonFiniteInput { arg: "input3_value" });
     }
 
     #[test]
@@ -755,6 +811,28 @@ mod tests {
                     .into()
             )
         );
+    }
+
+    #[rstest]
+    fn phase_si_non_finite_input1_value(
+        #[values(f64::NAN, f64::INFINITY, f64::NEG_INFINITY)] value: f64,
+    ) {
+        // When
+        let res = CoolProp::phase_si("P", value, "T", 293.15, "Water").unwrap_err();
+
+        // Then
+        assert_eq!(res, CoolPropError::NonFiniteInput { arg: "input1_value" });
+    }
+
+    #[rstest]
+    fn phase_si_non_finite_input2_value(
+        #[values(f64::NAN, f64::INFINITY, f64::NEG_INFINITY)] value: f64,
+    ) {
+        // When
+        let res = CoolProp::phase_si("P", 101_325.0, "T", value, "Water").unwrap_err();
+
+        // Then
+        assert_eq!(res, CoolPropError::NonFiniteInput { arg: "input2_value" });
     }
 
     #[test]

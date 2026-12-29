@@ -227,3 +227,22 @@ fn set_config_interior_nul_path() {
     // Then
     assert_eq!(res, CoolPropError::InteriorNul { arg: "value", pos: 3 });
 }
+
+#[rstest]
+#[case(MaxTableDirSizeInGb, "MAXIMUM_TABLE_DIRECTORY_SIZE_IN_GB")]
+#[case("MAXIMUM_TABLE_DIRECTORY_SIZE_IN_GB", "MAXIMUM_TABLE_DIRECTORY_SIZE_IN_GB")]
+#[case("  MAXIMUM_TABLE_DIRECTORY_SIZE_IN_GB  ", "MAXIMUM_TABLE_DIRECTORY_SIZE_IN_GB")]
+#[case("DONT_CHECK_PROPERTY_LIMITS", "DONT_CHECK_PROPERTY_LIMITS")]
+#[case("NON_EXISTING_KEY", "NON_EXISTING_KEY")]
+fn set_config_non_finite_float(
+    #[case] key: impl AsRef<str>,
+    #[case] expected_key: &str,
+    #[values(f64::NAN, f64::INFINITY, f64::NEG_INFINITY)] value: f64,
+) {
+    // When
+    let res = CoolProp::set_config(key, value).unwrap_err();
+
+    // Then
+    assert_eq!(res, CoolPropError::NonFiniteConfigValue { key: expected_key.into() });
+    assert_eq!(res.to_string(), format!("configuration value for `{expected_key}` must be finite"));
+}
