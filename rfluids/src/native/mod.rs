@@ -30,11 +30,13 @@ pub enum CoolPropError {
     #[error("{0}")]
     Native(String),
 
-    /// Non-finite result returned by `CoolProp` without an error message.
+    /// Non-finite (`NaN`, `+inf`, or `-inf`) output returned by `CoolProp` without an error
+    /// message.
     #[error("CoolProp returned a non-finite output without an error message")]
     NonFiniteOutput,
 
-    /// Non-finite keyed output returned by `CoolProp` without an error message.
+    /// Non-finite (`NaN`, `+inf`, or `-inf`) keyed output returned by `CoolProp` without an error
+    /// message.
     #[error("CoolProp returned a non-finite output for key `{key}` without an error message")]
     NonFiniteKeyedOutput {
         /// Requested output key.
@@ -50,14 +52,14 @@ pub enum CoolPropError {
         pos: usize,
     },
 
-    /// Floating-point input value is not finite (`NaN`, `+inf`, or `-inf`).
+    /// Non-finite (`NaN`, `+inf`, or `-inf`) floating-point input value.
     #[error("input `{arg}` must be finite")]
     NonFiniteInput {
         /// Name of the invalid input argument.
         arg: &'static str,
     },
 
-    /// Floating-point configuration value is not finite (`NaN`, `+inf`, or `-inf`).
+    /// Non-finite (`NaN`, `+inf`, or `-inf`) floating-point configuration value.
     #[error("configuration value for `{key}` must be finite")]
     NonFiniteConfigValue {
         /// Configuration key whose value is invalid.
