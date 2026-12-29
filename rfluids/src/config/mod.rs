@@ -360,7 +360,7 @@ pub fn get() -> Config {
 /// - [`reset`]
 pub fn set(new: Config) -> Result<(), ConfigError> {
     let mut cfg = CONFIG.write().unwrap_or_else(PoisonError::into_inner);
-    cfg.apply(new, false)
+    cfg.apply(new, true)
 }
 
 /// Updates selected options on top of the current crate configuration.
@@ -419,8 +419,7 @@ pub fn update(f: impl FnOnce(&mut Config)) -> Result<(), ConfigError> {
 /// `CoolProp` configuration is global. For predictable behavior, reset configuration only before
 /// running calculations, or as part of test setup/teardown when no calculations are running.
 pub fn reset() {
-    let mut cfg = CONFIG.write().unwrap_or_else(PoisonError::into_inner);
-    cfg.apply(Config::default(), true).expect("default configuration should be valid");
+    set(Config::default()).expect("default configuration should be valid");
 }
 
 impl CoolProp {
