@@ -144,14 +144,15 @@ impl Fluid {
         self.output(FluidParam::DCVirialDT)
     }
 
-    /// Reduced density = [`density`](crate::fluid::Fluid::density) /
-    /// [`critical_density`](crate::fluid::Fluid::critical_density) **\[dimensionless\]**.
+    /// Reduced density = [`molar_density`](crate::fluid::Fluid::molar_density) /
+    /// [`reducing_molar_density`](crate::fluid::Fluid::reducing_molar_density)
+    /// **\[dimensionless\]**.
     ///
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
     pub fn delta(&self) -> OutputResult<f64> {
-        div(self.density(), self.critical_density())
+        self.positive_output(FluidParam::Delta)
     }
 
     /// Mass density **\[kg/m³\]**.
@@ -540,16 +541,14 @@ impl Fluid {
     }
 
     /// Reciprocal reduced temperature =
-    /// [`critical_temperature`](crate::fluid::Fluid::critical_temperature) /
-    /// [`temperature`](crate::fluid::Fluid::temperature)
-    /// **\[dimensionless\]**.
+    /// [`reducing_temperature`](crate::fluid::Fluid::reducing_temperature) /
+    /// [`temperature`](crate::fluid::Fluid::temperature) **\[dimensionless\]**.
     ///
     /// # Errors
     ///
     /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
     pub fn tau(&self) -> OutputResult<f64> {
-        // Due to CoolProp bug
-        div(self.critical_temperature(), self.temperature())
+        self.positive_output(FluidParam::Tau)
     }
 
     /// Temperature **\[K\]**.
@@ -815,8 +814,8 @@ mod tests {
     use crate::{
         Undefined,
         fluid::backend::{Backend, BaseBackend},
-        io::FluidTrivialParam,
-        native::CoolPropError,
+        io::{FluidInputPair, FluidTrivialParam},
+        native::{AbstractState, CoolPropError},
         substance::*,
         test::{SutFactory, assert_relative_eq, test_output},
     };
@@ -910,7 +909,7 @@ mod tests {
     test_output!(dalphar_dtau_const_delta, water: -7.766_583_487_846_833, pg: Err);
     test_output!(dbvirial_dt, water: 2.496_398_488_386_135_7e-5, pg: Err);
     test_output!(dcvirial_dt, water: 1.860_361_534_926_561e-7, pg: Err);
-    test_output!(delta, water: 3.100_022_206_422_137, pg: Err);
+    test_output!(delta, water: 3.100_022_206_422_184_7, pg: Err);
     test_output!(density, water: 998.207_150_467_928_4);
     test_output!(dynamic_viscosity, water: 0.001_001_596_143_120_594_6);
     test_output!(enthalpy, water: 84_007.300_850_662_8);
@@ -949,7 +948,7 @@ mod tests {
     test_output!(specific_heat, water: 4_184.050_924_523_541);
     test_output!(specific_heat_const_volume, water: 4_156.681_472_861_554_5);
     test_output!(specific_volume, water: 1.001_796_069_614_639_7e-3);
-    test_output!(tau, water: 2.207_388_708_852_123_6);
+    test_output!(tau, water: 2.207_388_708_852_123_6, pg: Err);
     test_output!(temperature, water: 293.15);
 
     #[rstest]
@@ -964,6 +963,116 @@ mod tests {
 
         // Then
         assert_eq!(*res, substance);
+    }
+
+    #[rstest]
+    #[case(Substance::from(Pure::Air).into_with_default_backend())]
+    #[case(Substance::from(PredefinedMix::R444A).into_with_default_backend())]
+    #[case(
+        Substance::from(CustomMix::mole_based([(Pure::Water, 0.8), (Pure::Ethanol, 0.2)]).unwrap())
+            .into_with_default_backend()
+    )]
+    #[case(Substance::from(Pure::nPropane).into_with_backend(BaseBackend::Srk))]
+    #[case(Substance::from(Pure::nPropane).into_with_backend(BaseBackend::Pr))]
+    fn delta_reducing_point(ctx: Context, #[case] payload: SubstanceWithBackend) {
+        // Given
+        let Context { pressure, temperature, .. } = ctx;
+        let mut raw = AbstractState::try_from(&payload).unwrap();
+        raw.update(FluidInputPair::PT, pressure.value(), temperature.value()).unwrap();
+        let expected = raw.keyed_output(FluidParam::Delta).unwrap();
+        let sut = Fluid::try_from(payload).unwrap().in_state(pressure, temperature).unwrap();
+
+        // When
+        let res = sut.delta().unwrap();
+
+        // Then
+        assert_relative_eq!(res, expected);
+        assert_relative_eq!(
+            res,
+            sut.molar_density().unwrap() / sut.reducing_molar_density().unwrap()
+        );
+    }
+
+    #[rstest]
+    #[case(Substance::from(Pure::Air).into_with_default_backend())]
+    #[case(Substance::from(PredefinedMix::R444A).into_with_default_backend())]
+    #[case(
+        Substance::from(CustomMix::mole_based([(Pure::Water, 0.8), (Pure::Ethanol, 0.2)]).unwrap())
+            .into_with_default_backend()
+    )]
+    #[case(Substance::from(Pure::nPropane).into_with_backend(BaseBackend::Srk))]
+    #[case(Substance::from(Pure::nPropane).into_with_backend(BaseBackend::Pr))]
+    fn tau_reducing_point(ctx: Context, #[case] payload: SubstanceWithBackend) {
+        // Given
+        let Context { pressure, temperature, .. } = ctx;
+        let mut raw = AbstractState::try_from(&payload).unwrap();
+        raw.update(FluidInputPair::PT, pressure.value(), temperature.value()).unwrap();
+        let expected = raw.keyed_output(FluidParam::Tau).unwrap();
+        let sut = Fluid::try_from(payload).unwrap().in_state(pressure, temperature).unwrap();
+
+        // When
+        let res = sut.tau().unwrap();
+
+        // Then
+        assert_relative_eq!(res, expected);
+        assert_relative_eq!(res, sut.reducing_temperature().unwrap() / sut.temperature().unwrap());
+    }
+
+    #[rstest]
+    #[case(
+        Substance::from(Pure::Water).into_with_backend(BaseBackend::If97),
+        FluidOutputError::CalculationFailed(
+            FluidParam::Delta,
+            CoolPropError::NonFiniteKeyedOutput { key: u8::from(FluidParam::Delta) }
+        )
+    )]
+    #[case(
+        Substance::from(Pure::R22).into_with_backend(BaseBackend::PcSaft),
+        FluidOutputError::UnavailableOutput(FluidParam::Delta)
+    )]
+    #[case(
+        Substance::from(IncompPure::Water).into_with_default_backend(),
+        FluidOutputError::CalculationFailed(
+            FluidParam::Delta,
+            CoolPropError::NonFiniteKeyedOutput { key: u8::from(FluidParam::Delta) }
+        )
+    )]
+    fn delta_unavailable_backend(
+        ctx: Context,
+        #[case] payload: SubstanceWithBackend,
+        #[case] expected: FluidOutputError,
+    ) {
+        // Given
+        let Context { pressure, temperature, .. } = ctx;
+        let sut = Fluid::try_from(payload).unwrap().in_state(pressure, temperature).unwrap();
+
+        // When
+        let res = sut.delta();
+
+        // Then
+        assert_eq!(res, Err(expected));
+    }
+
+    #[rstest]
+    #[case(Substance::from(Pure::Water).into_with_backend(BaseBackend::If97))]
+    #[case(Substance::from(Pure::R22).into_with_backend(BaseBackend::PcSaft))]
+    #[case(Substance::from(IncompPure::Water).into_with_default_backend())]
+    fn tau_unavailable_backend(ctx: Context, #[case] payload: SubstanceWithBackend) {
+        // Given
+        let Context { pressure, temperature, .. } = ctx;
+        let sut = Fluid::try_from(payload).unwrap().in_state(pressure, temperature).unwrap();
+
+        // When
+        let res = sut.tau();
+
+        // Then
+        assert_eq!(
+            res,
+            Err(FluidOutputError::CalculationFailed(
+                FluidParam::Tau,
+                CoolPropError::NonFiniteKeyedOutput { key: u8::from(FluidParam::Tau) }
+            ))
+        );
     }
 
     #[rstest]
@@ -1748,10 +1857,10 @@ mod tests {
 
         // Then
         assert!(sut.outputs.contains_key(&FluidParam::HMass));
+        assert!(sut.outputs.contains_key(&FluidParam::Delta));
+        assert!(sut.outputs.contains_key(&FluidParam::Tau));
         assert!(sut.outputs.contains_key(&FluidParam::DMass));
         assert!(sut.outputs.contains_key(&FluidParam::DynamicViscosity));
-        assert!(sut.trivial_outputs.contains_key(&FluidTrivialParam::TCritical));
-        assert!(sut.trivial_outputs.contains_key(&FluidTrivialParam::DMassCritical));
         assert!(sut.trivial_outputs.contains_key(&FluidTrivialParam::DMolarReducing));
         assert!(sut.trivial_outputs.contains_key(&FluidTrivialParam::MolarMass));
     }
@@ -1772,7 +1881,9 @@ mod tests {
         // Then
         assert_eq!(sut.outputs.len(), 2);
         assert!(!sut.outputs.contains_key(&FluidParam::HMass));
-        assert!(sut.trivial_outputs.contains_key(&FluidTrivialParam::TCritical));
+        assert!(!sut.outputs.contains_key(&FluidParam::Delta));
+        assert!(!sut.outputs.contains_key(&FluidParam::Tau));
+        assert!(sut.trivial_outputs.contains_key(&FluidTrivialParam::DMolarReducing));
         assert!(sut.trivial_outputs.contains_key(&FluidTrivialParam::MolarMass));
         assert!((sut.enthalpy().unwrap() - initial_enthalpy).abs() > 1e3);
     }
