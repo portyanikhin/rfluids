@@ -889,4 +889,64 @@ mod tests {
         assert_eq!(char::from_config_value(&ConfigValue::Bool(true)), None);
         assert_eq!(Option::<PathBuf>::from_config_value(&ConfigValue::Bool(true)), None);
     }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde() {
+        // Given
+        let sut = Config::builder()
+            .debug_level(3)
+            .enable_superancillaries(false)
+            .dont_check_prop_limits(true)
+            .phase_envelope_start_pressure_pa(250.0)
+            .max_table_dir_size_in_gb(4.5)
+            .float_punctuation(',')
+            .list_punctuation(';')
+            .alt_tables_path("path/to/tables")
+            .build();
+
+        // When
+        let json = serde_json::to_string(&sut).unwrap();
+        let res: Config = serde_json::from_str(&json).unwrap();
+
+        // Then
+        assert_eq!(res, sut);
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde_partial() {
+        // Given
+        let json = r#"{"enable_superancillaries": false, "list_punctuation": ";"}"#;
+        let expected =
+            Config::builder().enable_superancillaries(false).list_punctuation(';').build();
+
+        // When
+        let res: Config = serde_json::from_str(json).unwrap();
+
+        // Then
+        assert_eq!(res, expected);
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde_paths() {
+        // Given
+        let sut = Config::builder()
+            .alt_refprop_path("path/to/refprop")
+            .alt_svd_tables_path("path/to/svd/tables")
+            .vtpr_unifac_path("path/to/unifac")
+            .build();
+
+        // When
+        let json = serde_json::to_value(&sut).unwrap();
+        let res: Config = serde_json::from_value(json.clone()).unwrap();
+
+        // Then
+        assert_eq!(json["alt_refprop_path"], "path/to/refprop");
+        assert_eq!(json["alt_refprop_lib_path"], serde_json::Value::Null);
+        assert_eq!(json["alt_svd_tables_path"], "path/to/svd/tables");
+        assert_eq!(json["vtpr_unifac_path"], "path/to/unifac");
+        assert_eq!(res, sut);
+    }
 }
