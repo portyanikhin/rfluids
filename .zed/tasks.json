@@ -17,7 +17,7 @@
   {
     "label": "Build Docs",
     "command": "cargo",
-    "args": ["doc", "--no-deps", "--open"]
+    "args": ["doc", "--no-deps", "--all-features", "--open"]
   },
   {
     "label": "Tests",
