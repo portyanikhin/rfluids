@@ -463,7 +463,7 @@ pub enum FluidTrivialParam {
     #[strum(to_string = "P_min", serialize = "Pmin")]
     PMin = 17,
 
-    /// Dipole moment **\[C*m\]**.
+    /// Dipole moment **\[C·m\]**.
     #[strum(to_string = "dipole_moment")]
     DipoleMoment = 18,
 
