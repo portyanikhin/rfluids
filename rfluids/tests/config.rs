@@ -455,16 +455,27 @@ fn native_list_punctuation_aliases() {
     config::reset();
 
     // Given
-    let sut = Substance::from(Pure::Water);
-    let expected = vec!["water", "WATER", "H2O", "h2o", "R718"];
+    let sut = Substance::from(Pure::PropyleneGlycol);
+    let expected = vec!["1,2-Propanediol", "PROPYLENEGLYCOL", "PGLYCOL", "PG"]; // cspell: disable-line
 
     // When
     CoolProp::set_config(ConfigKey::ListPunctuation, ';').unwrap();
+    let raw_semicolon =
+        CoolProp::get_substance_param(Pure::PropyleneGlycol, SubstanceParam::Aliases);
+    let bar_semicolon =
+        CoolProp::get_substance_param(Pure::PropyleneGlycol, SubstanceParam::AliasesBar);
     let aliases_semicolon = sut.aliases();
     config::reset();
+    let raw_comma = CoolProp::get_substance_param(Pure::PropyleneGlycol, SubstanceParam::Aliases);
+    let bar_comma =
+        CoolProp::get_substance_param(Pure::PropyleneGlycol, SubstanceParam::AliasesBar);
     let aliases_comma = sut.aliases();
 
     // Then
+    assert_eq!(raw_semicolon.as_deref(), Some("1,2-Propanediol;PROPYLENEGLYCOL;PGLYCOL;PG")); // cspell: disable-line
+    assert_eq!(raw_comma.as_deref(), Some("1,2-Propanediol,PROPYLENEGLYCOL,PGLYCOL,PG")); // cspell: disable-line
+    assert_eq!(bar_semicolon.as_deref(), Some("1,2-Propanediol|PROPYLENEGLYCOL|PGLYCOL|PG")); // cspell: disable-line
+    assert_eq!(bar_comma, bar_semicolon);
     assert_eq!(aliases_semicolon, expected);
     assert_eq!(aliases_comma, expected);
 }
@@ -498,10 +509,14 @@ fn get_with_env_var() {
 
     // When
     let raw_aliases = CoolProp::get_substance_param(Pure::Water, SubstanceParam::Aliases);
+    let water_aliases = Pure::Water.aliases();
+    let pg_aliases = Pure::PropyleneGlycol.aliases();
     let cfg = config::get();
 
     // Then
     assert_eq!(raw_aliases.as_deref(), Some(WATER_ALIASES_SEMICOLON));
+    assert_eq!(water_aliases, vec!["water", "WATER", "H2O", "h2o", "R718"]);
+    assert_eq!(pg_aliases, vec!["1,2-Propanediol", "PROPYLENEGLYCOL", "PGLYCOL", "PG"]); // cspell: disable-line
     assert_eq!(cfg.list_punctuation, ',');
 }
 

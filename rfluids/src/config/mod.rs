@@ -99,10 +99,8 @@
 //! - [`reset`] unconditionally reapplies all default values of [`Config`] to `CoolProp`, likewise
 //!   overriding any `COOLPROP_*` environment variables represented by [`Config`].
 //!
-//! For full synchronization between `CoolProp` and [`get`] (for example, because
-//! [`Pure::aliases`](crate::substance::Pure::aliases) reads [`Config::list_punctuation`]), apply
-//! configuration through [`set`] or call [`reset`] during startup instead of relying on
-//! `COOLPROP_*` environment variables.
+//! For full synchronization between `CoolProp` and [`get`], apply configuration through [`set`]
+//! or call [`reset`] during startup instead of relying on `COOLPROP_*` environment variables.
 //!
 //! # `SVDSBTL` Sampling Threads
 //!

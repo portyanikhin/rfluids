@@ -674,6 +674,7 @@ mod tests {
 
     #[rstest]
     #[case(Pure::Water, vec!["water", "WATER", "H2O", "h2o", "R718"])]
+    #[case(Pure::PropyleneGlycol, vec!["1,2-Propanediol", "PROPYLENEGLYCOL", "PGLYCOL", "PG"])] // cspell: disable-line
     #[case(IncompPure::Water, Vec::new())]
     #[case(PredefinedMix::R444A, Vec::new())]
     #[case(BinaryMixKind::MPG.with_fraction(0.4).unwrap(), Vec::new())]
