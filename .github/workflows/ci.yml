@@ -37,7 +37,9 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
-      - name: Run Clippy
+      - name: Run Clippy (default features)
+        run: cargo clippy --workspace --all-targets -- --no-deps
+      - name: Run Clippy (all features)
         run: cargo clippy --workspace --all-targets --all-features -- --no-deps
 
   docs:
@@ -140,7 +142,7 @@ jobs:
         with:
           toolchain: ${{ matrix.toolchain }}
       - name: Tests
-        run: cargo test --verbose
+        run: cargo test --features rfluids/serde --verbose
 
   coverage:
     needs: [rustfmt, clippy, docs, bindings, tests]
