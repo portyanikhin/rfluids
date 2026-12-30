@@ -43,8 +43,8 @@
 //!
 //! - **`regen-bindings`** -- regenerates FFI bindings to `CoolProp` (requires `libclang`)
 //! - **`serde`** -- enables serialization and deserialization support for
-//!   [`Config`](crate::config::Config), allowing integration with configuration management crates
-//!   and file-based configuration
+//!   [`Config`](crate::config::Config) and domain types (substances, backends, parameters, and
+//!   phases), allowing integration with configuration files and data pipelines
 //!
 //! ## Supported platforms
 //!

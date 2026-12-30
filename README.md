@@ -52,8 +52,9 @@ calculations for engineering and scientific applications.
 
 - **`regen-bindings`** – regenerates FFI bindings to `CoolProp` (requires `libclang`)
 - **`serde`** – enables serialization and deserialization support for
-  [`Config`](https://docs.rs/rfluids/latest/rfluids/config/struct.Config.html), allowing
-  integration with configuration management crates and file-based configuration
+  [`Config`](https://docs.rs/rfluids/latest/rfluids/config/struct.Config.html) and domain types
+  (substances, backends, parameters, and phases), allowing integration with configuration files and
+  data pipelines
 
 ## Supported platforms
 
