@@ -47,9 +47,15 @@ pub enum SubstanceParam {
     #[strum(to_string = "pure", serialize = "is_pure", serialize = "IsPure")]
     IsPure,
 
-    /// List of aliases _(comma-separated)_.
+    /// List of aliases _(delimited by
+    /// [`ConfigKey::ListPunctuation`](crate::io::ConfigKey::ListPunctuation), `','` by default)_.
     #[strum(to_string = "aliases")]
     Aliases,
+
+    /// List of aliases _(pipe-separated, independent of
+    /// [`ConfigKey::ListPunctuation`](crate::io::ConfigKey::ListPunctuation))_.
+    #[strum(to_string = "aliases_bar", serialize = "AliasesBar")]
+    AliasesBar,
 
     /// Name used in `REFPROP`.
     #[strum(to_string = "REFPROP_name", serialize = "RefpropName")]
@@ -146,6 +152,7 @@ mod tests {
     #[case(Name, "name")]
     #[case(IsPure, "pure")]
     #[case(Aliases, "aliases")]
+    #[case(AliasesBar, "aliases_bar")]
     #[case(RefpropName, "REFPROP_name")]
     #[case(Cas, "CAS")]
     #[case(Inchi, "InChI")]
@@ -178,6 +185,7 @@ mod tests {
     #[case(vec!["name", "Name"], Name)]
     #[case(vec!["pure", "is_pure", "IsPure"], IsPure)]
     #[case(vec!["aliases", "Aliases"], Aliases)]
+    #[case(vec!["aliases_bar", "AliasesBar"], AliasesBar)]
     #[case(vec!["REFPROP_name", "RefpropName"], RefpropName)]
     #[case(vec!["CAS", "CAS_number", "Cas"], Cas)]
     #[case(vec!["InChI", "INCHI_STRING", "Inchi"], Inchi)]

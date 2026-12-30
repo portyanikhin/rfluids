@@ -105,7 +105,10 @@ impl CoolProp {
     /// Known parameter keys:
     ///
     /// - `"name"` -- substance name
-    /// - `"aliases"` -- list of aliases for the substance _(comma-separated)_
+    /// - `"aliases"` -- list of aliases for the substance _(delimited by
+    ///   [`ConfigKey::ListPunctuation`](crate::io::ConfigKey::ListPunctuation), `','` by default)_
+    /// - `"aliases_bar"` -- list of aliases for the substance _(pipe-separated, independent of
+    ///   [`ConfigKey::ListPunctuation`](crate::io::ConfigKey::ListPunctuation))_
     /// - `"REFPROP_name"` -- substance name used in `REFPROP`
     /// - `"CAS"` -- Chemical Abstracts Service (CAS) registry number
     /// - `"InChI"` -- International Chemical Identifier
@@ -366,6 +369,7 @@ mod tests {
     #[rstest]
     #[case(Name, true)]
     #[case(Aliases, true)]
+    #[case(AliasesBar, true)]
     #[case(RefpropName, true)]
     #[case(Cas, true)]
     #[case(Inchi, true)]
@@ -385,6 +389,7 @@ mod tests {
     #[case(Metadata, true)]
     #[case("name", true)]
     #[case("aliases", true)]
+    #[case("aliases_bar", true)]
     #[case("REFPROP_name", true)]
     #[case("CAS", true)]
     #[case("InChI", true)]
