@@ -1534,6 +1534,9 @@ impl Pure {
     }
 }
 
+#[cfg(feature = "serde")]
+crate::serde::impl_serde_str!(Pure);
+
 #[cfg(test)]
 mod tests {
     use std::str::FromStr;
@@ -2149,5 +2152,80 @@ mod tests {
 
         // Then
         assert!(res.is_some());
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(Water, r#""Water""#)]
+    #[case(CarbonDioxide, r#""CarbonDioxide""#)]
+    #[case(Butene, r#""1-Butene""#)]
+    #[case(R134a, r#""R134a""#)]
+    #[case(SulfurDioxide, r#""SulfurDioxide""#)]
+    #[case(SulfurHexafluoride, r#""SulfurHexafluoride""#)]
+    fn serde(#[case] sut: Pure, #[case] expected: &str) {
+        // When
+        let json = serde_json::to_string(&sut).unwrap();
+        let deserialized: Pure = serde_json::from_str(&json).unwrap();
+
+        // Then
+        assert_eq!(json, expected);
+        assert_eq!(deserialized, sut);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#""H2O""#, Water)]
+    #[case(r#""water""#, Water)]
+    #[case(r#""\u0057ater""#, Water)]
+    #[case(r#""CO2""#, CarbonDioxide)]
+    #[case(r#""SO2""#, SulfurDioxide)]
+    #[case(r#""R764""#, R764)]
+    #[case(r#""R846""#, R846)]
+    fn serde_aliases(#[case] json: &str, #[case] expected: Pure) {
+        // When
+        let res: Pure = serde_json::from_str(json).unwrap();
+
+        // Then
+        assert_eq!(res, expected);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(R764, r#""SulfurDioxide""#, SulfurDioxide)]
+    #[case(R846, r#""SulfurHexafluoride""#, SulfurHexafluoride)]
+    fn serde_canonical_alias(
+        #[case] sut: Pure,
+        #[case] expected_json: &str,
+        #[case] expected: Pure,
+    ) {
+        // When
+        let json = serde_json::to_string(&sut).unwrap();
+        let deserialized: Pure = serde_json::from_str(&json).unwrap();
+
+        // Then
+        assert_eq!(json, expected_json);
+        assert_eq!(deserialized, expected);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#""""#)]
+    #[case(r#""mtn dew""#)]
+    fn serde_invalid_str(#[case] json: &str) {
+        // When
+        let res: Result<Pure, _> = serde_json::from_str(json);
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde_invalid_type() {
+        // When
+        let res: Result<Pure, _> = serde_json::from_str("42");
+
+        // Then
+        assert!(res.is_err());
     }
 }

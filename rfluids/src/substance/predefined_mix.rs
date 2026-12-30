@@ -633,6 +633,9 @@ pub enum PredefinedMix {
     TypicalNaturalGas,
 }
 
+#[cfg(feature = "serde")]
+crate::serde::impl_serde_str!(PredefinedMix);
+
 #[cfg(test)]
 mod tests {
     use std::str::FromStr;
@@ -990,5 +993,55 @@ mod tests {
 
         // Then
         assert_eq!(res.len(), 2);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(Air, r#""Air.mix""#)]
+    #[case(R444A, r#""R444A.mix""#)]
+    #[case(TypicalNaturalGas, r#""TypicalNaturalGas.mix""#)]
+    fn serde(#[case] sut: PredefinedMix, #[case] expected: &str) {
+        // When
+        let json = serde_json::to_string(&sut).unwrap();
+        let deserialized: PredefinedMix = serde_json::from_str(&json).unwrap();
+
+        // Then
+        assert_eq!(json, expected);
+        assert_eq!(deserialized, sut);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#""R444A""#, R444A)]
+    #[case(r#""r444a""#, R444A)]
+    #[case(r#""NaturalGas""#, TypicalNaturalGas)]
+    fn serde_aliases(#[case] json: &str, #[case] expected: PredefinedMix) {
+        // When
+        let res: PredefinedMix = serde_json::from_str(json).unwrap();
+
+        // Then
+        assert_eq!(res, expected);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#""""#)]
+    #[case(r#""unknown""#)]
+    fn serde_invalid_str(#[case] json: &str) {
+        // When
+        let res: Result<PredefinedMix, _> = serde_json::from_str(json);
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde_invalid_type() {
+        // When
+        let res: Result<PredefinedMix, _> = serde_json::from_str("42");
+
+        // Then
+        assert!(res.is_err());
     }
 }

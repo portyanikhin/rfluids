@@ -138,6 +138,9 @@ pub enum SubstanceParam {
     Metadata,
 }
 
+#[cfg(feature = "serde")]
+crate::serde::impl_serde_str!(SubstanceParam);
+
 #[cfg(test)]
 mod tests {
     use std::str::FromStr;
@@ -231,5 +234,56 @@ mod tests {
         // Then
         assert!(res1.is_err());
         assert!(res2.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(Name, r#""name""#)]
+    #[case(AliasesBar, r#""aliases_bar""#)]
+    #[case(Cas, r#""CAS""#)]
+    #[case(Metadata, r#""JSON""#)]
+    fn serde(#[case] sut: SubstanceParam, #[case] expected: &str) {
+        // When
+        let json = serde_json::to_string(&sut).unwrap();
+        let deserialized: SubstanceParam = serde_json::from_str(&json).unwrap();
+
+        // Then
+        assert_eq!(json, expected);
+        assert_eq!(deserialized, sut);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#""AliasesBar""#, AliasesBar)]
+    #[case(r#""CAS_number""#, Cas)]
+    #[case(r#""Metadata""#, Metadata)]
+    fn serde_aliases(#[case] json: &str, #[case] expected: SubstanceParam) {
+        // When
+        let res: SubstanceParam = serde_json::from_str(json).unwrap();
+
+        // Then
+        assert_eq!(res, expected);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#""""#)]
+    #[case(r#""unknown""#)]
+    fn serde_invalid_str(#[case] json: &str) {
+        // When
+        let res: Result<SubstanceParam, _> = serde_json::from_str(json);
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde_invalid_type() {
+        // When
+        let res: Result<SubstanceParam, _> = serde_json::from_str("42");
+
+        // Then
+        assert!(res.is_err());
     }
 }

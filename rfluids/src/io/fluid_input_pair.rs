@@ -365,6 +365,27 @@ impl TryFrom<(FluidParam, FluidParam)> for FluidInputPair {
 #[error("specified fluid input pair (`{0:?}`, `{1:?}`) is invalid")]
 pub struct FluidInputPairError(pub FluidParam, pub FluidParam);
 
+#[cfg(feature = "serde")]
+impl serde::Serialize for FluidInputPair {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        <(FluidParam, FluidParam)>::from(*self).serialize(serializer)
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for FluidInputPair {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let pair = <(FluidParam, FluidParam)>::deserialize(deserializer)?;
+        Self::try_from(pair).map_err(serde::de::Error::custom)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use rstest::*;
@@ -605,5 +626,57 @@ mod tests {
 
         // Then
         assert_eq!(res.len(), 2);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(PT, r#"["P","T"]"#)]
+    #[case(PQ, r#"["P","Q"]"#)]
+    #[case(HMassP, r#"["Hmass","P"]"#)]
+    #[case(DMolarT, r#"["Dmolar","T"]"#)]
+    fn serde(#[case] sut: FluidInputPair, #[case] expected: &str) {
+        // When
+        let json = serde_json::to_string(&sut).unwrap();
+        let deserialized: FluidInputPair = serde_json::from_str(&json).unwrap();
+
+        // Then
+        assert_eq!(json, expected);
+        assert_eq!(deserialized, sut);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#"["T","P"]"#, PT)]
+    #[case(r#"["P","H"]"#, HMassP)]
+    #[case(r#"["D","T"]"#, DMassT)]
+    fn serde_order_invariant(#[case] json: &str, #[case] expected: FluidInputPair) {
+        // When
+        let res: FluidInputPair = serde_json::from_str(json).unwrap();
+
+        // Then
+        assert_eq!(res, expected);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#"["Cvmass","Cpmass"]"#)]
+    #[case(r#"["P","P"]"#)]
+    #[case(r#"["unknown","T"]"#)]
+    fn serde_invalid_pair(#[case] json: &str) {
+        // When
+        let res: Result<FluidInputPair, _> = serde_json::from_str(json);
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde_invalid_type() {
+        // When
+        let res: Result<FluidInputPair, _> = serde_json::from_str(r#""PT""#);
+
+        // Then
+        assert!(res.is_err());
     }
 }

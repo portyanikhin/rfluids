@@ -193,6 +193,9 @@ impl BaseBackend {
     }
 }
 
+#[cfg(feature = "serde")]
+crate::serde::impl_serde_str!(BaseBackend);
+
 #[cfg(test)]
 mod tests {
     use std::str::FromStr;
@@ -268,5 +271,60 @@ mod tests {
         // Then
         assert_eq!(res, CONST_BACKEND);
         assert_eq!(res, Backend::Tabular { base: BaseBackend::Heos, method: TabularMethod::Ttse });
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(Heos, r#""HEOS""#)]
+    #[case(Refprop, r#""REFPROP""#)]
+    #[case(Incomp, r#""INCOMP""#)]
+    #[case(If97, r#""IF97""#)]
+    #[case(Srk, r#""SRK""#)]
+    #[case(Pr, r#""PR""#)]
+    #[case(VtPr, r#""VTPR""#)]
+    #[case(PcSaft, r#""PCSAFT""#)]
+    fn serde(#[case] sut: BaseBackend, #[case] expected: &str) {
+        // When
+        let json = serde_json::to_string(&sut).unwrap();
+        let deserialized: BaseBackend = serde_json::from_str(&json).unwrap();
+
+        // Then
+        assert_eq!(json, expected);
+        assert_eq!(deserialized, sut);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#""heos""#, Heos)]
+    #[case(r#""If97""#, If97)]
+    #[case(r#""\u0048EOS""#, Heos)]
+    fn serde_case_insensitive(#[case] json: &str, #[case] expected: BaseBackend) {
+        // When
+        let res: BaseBackend = serde_json::from_str(json).unwrap();
+
+        // Then
+        assert_eq!(res, expected);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#""""#)]
+    #[case(r#""UNKNOWN""#)]
+    fn serde_invalid_str(#[case] json: &str) {
+        // When
+        let res: Result<BaseBackend, _> = serde_json::from_str(json);
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde_invalid_type() {
+        // When
+        let res: Result<BaseBackend, _> = serde_json::from_str("42");
+
+        // Then
+        assert!(res.is_err());
     }
 }

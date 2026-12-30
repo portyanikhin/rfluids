@@ -257,6 +257,175 @@ impl Display for CustomMix {
     }
 }
 
+#[cfg(feature = "serde")]
+impl serde::Serialize for CustomMixKind {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        let value = match self {
+            Self::MoleBased => "mole_based",
+            Self::MassBased => "mass_based",
+        };
+        serializer.serialize_str(value)
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for CustomMixKind {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        use serde::de::{self, Visitor};
+
+        struct CustomMixKindVisitor;
+
+        impl Visitor<'_> for CustomMixKindVisitor {
+            type Value = CustomMixKind;
+
+            fn expecting(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("`mole_based` or `mass_based`")
+            }
+
+            fn visit_str<E>(self, value: &str) -> Result<Self::Value, E>
+            where
+                E: de::Error,
+            {
+                match value {
+                    "mole_based" => Ok(CustomMixKind::MoleBased),
+                    "mass_based" => Ok(CustomMixKind::MassBased),
+                    _ => Err(E::unknown_variant(value, &["mole_based", "mass_based"])),
+                }
+            }
+        }
+
+        deserializer.deserialize_str(CustomMixKindVisitor)
+    }
+}
+
+#[cfg(feature = "serde")]
+impl serde::Serialize for CustomMix {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::{SerializeMap, SerializeStruct};
+
+        struct SortedComponents<'a>(&'a HashMap<Pure, f64>);
+
+        impl serde::Serialize for SortedComponents<'_> {
+            fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+            where
+                S: serde::Serializer,
+            {
+                let mut entries: Vec<(Pure, f64)> =
+                    self.0.iter().map(|(&pure, &fraction)| (pure, fraction)).collect();
+                entries.sort_by(|left, right| {
+                    right.1.total_cmp(&left.1).then_with(|| left.0.as_ref().cmp(right.0.as_ref()))
+                });
+                let mut map = serializer.serialize_map(Some(entries.len()))?;
+                for (pure, fraction) in entries {
+                    map.serialize_entry(&pure, &fraction)?;
+                }
+                map.end()
+            }
+        }
+
+        let mut state = serializer.serialize_struct("CustomMix", 2)?;
+        state.serialize_field("kind", &self.kind)?;
+        state.serialize_field("components", &SortedComponents(&self.components))?;
+        state.end()
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for CustomMix {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        use serde::de::{self, DeserializeSeed, IgnoredAny, MapAccess, Visitor};
+
+        struct ComponentsSeed;
+
+        impl<'de> DeserializeSeed<'de> for ComponentsSeed {
+            type Value = Vec<(Pure, f64)>;
+
+            fn deserialize<D>(self, deserializer: D) -> Result<Self::Value, D::Error>
+            where
+                D: serde::Deserializer<'de>,
+            {
+                struct ComponentsVisitor;
+
+                impl<'de> Visitor<'de> for ComponentsVisitor {
+                    type Value = Vec<(Pure, f64)>;
+
+                    fn expecting(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+                        formatter.write_str("a map of pure components to fractions")
+                    }
+
+                    fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
+                    where
+                        A: MapAccess<'de>,
+                    {
+                        let mut entries = Vec::with_capacity(map.size_hint().unwrap_or(0));
+                        while let Some(entry) = map.next_entry::<Pure, f64>()? {
+                            entries.push(entry);
+                        }
+                        Ok(entries)
+                    }
+                }
+
+                deserializer.deserialize_map(ComponentsVisitor)
+            }
+        }
+
+        struct CustomMixVisitor;
+
+        impl<'de> Visitor<'de> for CustomMixVisitor {
+            type Value = CustomMix;
+
+            fn expecting(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("struct CustomMix")
+            }
+
+            fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
+            where
+                A: MapAccess<'de>,
+            {
+                let mut kind: Option<CustomMixKind> = None;
+                let mut components: Option<Vec<(Pure, f64)>> = None;
+                while let Some(key) = map.next_key::<String>()? {
+                    match key.as_str() {
+                        "kind" => {
+                            if kind.is_some() {
+                                return Err(de::Error::duplicate_field("kind"));
+                            }
+                            kind = Some(map.next_value()?);
+                        }
+                        "components" => {
+                            if components.is_some() {
+                                return Err(de::Error::duplicate_field("components"));
+                            }
+                            components = Some(map.next_value_seed(ComponentsSeed)?);
+                        }
+                        _ => {
+                            let _ = map.next_value::<IgnoredAny>()?;
+                        }
+                    }
+                }
+                let kind = kind.ok_or_else(|| de::Error::missing_field("kind"))?;
+                let components =
+                    components.ok_or_else(|| de::Error::missing_field("components"))?;
+                CustomMix::new(kind, components).map_err(de::Error::custom)
+            }
+        }
+
+        deserializer.deserialize_struct("CustomMix", &["kind", "components"], CustomMixVisitor)
+    }
+}
+
 /// Error during creation of [`CustomMix`].
 #[derive(Clone, Debug, Eq, PartialEq, thiserror::Error)]
 #[non_exhaustive]
@@ -487,6 +656,170 @@ mod tests {
         assert!(MOLAR_MASSES.contains_key(&Pure::Oxygen));
         for actual in results {
             assert_eq!(actual, expected);
+        }
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(CustomMixKind::MoleBased, r#""mole_based""#)]
+    #[case(CustomMixKind::MassBased, r#""mass_based""#)]
+    fn serde_kind(#[case] sut: CustomMixKind, #[case] expected: &str) {
+        // When
+        let json = serde_json::to_string(&sut).unwrap();
+        let deserialized: CustomMixKind = serde_json::from_str(&json).unwrap();
+
+        // Then
+        assert_eq!(json, expected);
+        assert_eq!(deserialized, sut);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#""""#)]
+    #[case(r#""volume_based""#)]
+    fn serde_kind_invalid_str(#[case] json: &str) {
+        // When
+        let res: Result<CustomMixKind, _> = serde_json::from_str(json);
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde_kind_invalid_type() {
+        // When
+        let res: Result<CustomMixKind, _> = serde_json::from_str("42");
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(
+        CustomMix::mole_based([(Pure::Ethanol, 0.2), (Pure::Water, 0.8)]).unwrap(),
+        r#"{"kind":"mole_based","components":{"Water":0.8,"Ethanol":0.2}}"#
+    )]
+    #[case(
+        CustomMix::mass_based([
+            (Pure::Methanol, 0.1),
+            (Pure::Ethanol, 0.1),
+            (Pure::Water, 0.8),
+        ])
+        .unwrap(),
+        r#"{"kind":"mass_based","components":{"Water":0.8,"Ethanol":0.1,"Methanol":0.1}}"#
+    )]
+    fn serde(#[case] sut: CustomMix, #[case] expected: &str) {
+        // When
+        let json = serde_json::to_string(&sut).unwrap();
+        let deserialized: CustomMix = serde_json::from_str(&json).unwrap();
+
+        // Then
+        assert_eq!(json, expected);
+        assert_eq!(deserialized, sut);
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde_unknown_field() {
+        // When
+        let res: CustomMix = serde_json::from_str(
+            r#"{"kind":"mass_based","components":{"H2O":0.6,"Ethanol":0.4},"extra":1}"#,
+        )
+        .unwrap();
+
+        // Then
+        assert_eq!(res, CustomMix::mass_based([(Pure::Water, 0.6), (Pure::Ethanol, 0.4)]).unwrap());
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#"{"kind":"mole_based","components":{}}"#)]
+    #[case(r#"{"kind":"mole_based","components":{"Water":1.0}}"#)]
+    #[case(r#"{"kind":"mole_based","components":{"Water":0.5,"H2O":0.5}}"#)]
+    #[case(r#"{"kind":"mole_based","components":{"Water":0.9,"water":0.6,"Ethanol":0.4}}"#)]
+    #[case(r#"{"kind":"mole_based","components":{"Water":0.0,"Ethanol":1.0}}"#)]
+    #[case(r#"{"kind":"mole_based","components":{"Water":0.4,"Ethanol":0.4}}"#)]
+    fn serde_invalid_components(#[case] json: &str) {
+        // When
+        let res: Result<CustomMix, _> = serde_json::from_str(json);
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#"{"components":{"Water":0.8,"Ethanol":0.2}}"#)]
+    #[case(r#"{"kind":"mole_based"}"#)]
+    fn serde_missing_field(#[case] json: &str) {
+        // When
+        let res: Result<CustomMix, _> = serde_json::from_str(json);
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#"{"kind":"mole_based","kind":"mass_based","components":{"Water":0.8,"Ethanol":0.2}}"#)]
+    #[case(r#"{"kind":"mole_based","components":{"Water":0.8,"Ethanol":0.2},"components":{"Water":0.6,"Ethanol":0.4}}"#)]
+    fn serde_duplicate_field(#[case] json: &str) {
+        // When
+        let res: Result<CustomMix, _> = serde_json::from_str(json);
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#"{"kind":"invalid","components":{"Water":0.6,"Ethanol":0.4}}"#)]
+    #[case(r#"{"kind":"mole_based","components":{"Unknown":1.0}}"#)]
+    fn serde_invalid_value(#[case] json: &str) {
+        // When
+        let res: Result<CustomMix, _> = serde_json::from_str(json);
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case("{1:2}")]
+    #[case(r#"{"extra":invalid}"#)]
+    fn serde_malformed(#[case] json: &str) {
+        // When
+        let res: Result<CustomMix, _> = serde_json::from_str(json);
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case("42")]
+    #[case(r#"{"kind":"mole_based","components":42}"#)]
+    fn serde_invalid_type(#[case] json: &str) {
+        // When
+        let res: Result<CustomMix, _> = serde_json::from_str(json);
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde_writer_error() {
+        // Given
+        let sut = CustomMix::mass_based([(Pure::Water, 0.6), (Pure::Ethanol, 0.4)]).unwrap();
+        let json = serde_json::to_string(&sut).unwrap();
+
+        // When / Then
+        for len in 0..json.len() {
+            let mut buf = vec![0u8; len];
+            assert!(serde_json::to_writer(buf.as_mut_slice(), &sut).is_err());
         }
     }
 
