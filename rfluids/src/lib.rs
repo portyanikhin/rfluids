@@ -16,7 +16,7 @@
 //! ### Key Features
 //!
 //! - **Rich substance library**: pure fluids, incompressible fluids, predefined mixtures, binary
-//!   mixtures, and custom mass- or volume-based mixtures
+//!   mixtures, and custom mass- or mole-based mixtures
 //! - **Comprehensive property calculations**: thermodynamic (e.g., density, enthalpy, entropy,
 //!   etc.) and transport properties (e.g., viscosity, thermal conductivity, etc.)
 //! - **Psychrometric calculations**: based on **ASHRAE RP-1485** standard
