@@ -640,8 +640,7 @@ impl Fluid {
     ///
     /// # Errors
     ///
-    /// Returns a [`FluidStateError`](crate::fluid::FluidStateError)
-    /// for invalid/unsupported inputs or invalid state.
+    /// Returns a [`FluidStateError`] for invalid/unsupported inputs or invalid state.
     ///
     /// # Examples
     ///
@@ -713,8 +712,7 @@ impl Fluid {
     ///
     /// # Errors
     ///
-    /// Returns a [`FluidStateError`](crate::fluid::FluidStateError)
-    /// for invalid/unsupported inputs or invalid state.
+    /// Returns a [`FluidStateError`] for invalid/unsupported inputs or invalid state.
     ///
     /// # Examples
     ///
