@@ -299,11 +299,7 @@ impl CoolProp {
             input2_value,
             substance_name,
         )?;
-        let res = Phase::try_from(value)
-            .unwrap_or(Phase::Unknown)
-            .as_ref()
-            .replace("phase_", "")
-            .replace("two_phase", "twophase");
+        let res = Phase::try_from(value).unwrap_or(Phase::Unknown).as_ref().replace("phase_", "");
         Ok(res)
     }
 }
@@ -790,6 +786,20 @@ mod tests {
 
         // Then
         assert_eq!(res, "liquid");
+    }
+
+    #[test]
+    fn phase_si_two_phase() {
+        // Given
+        let substance = "Water";
+        let pressure = 101_325.0;
+        let quality = 0.5;
+
+        // When
+        let res = CoolProp::phase_si("P", pressure, "Q", quality, substance).unwrap();
+
+        // Then
+        assert_eq!(res, "twophase");
     }
 
     #[test]
