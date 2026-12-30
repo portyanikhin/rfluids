@@ -37,7 +37,7 @@ jobs:
         with:
           components: clippy
       - name: Run Clippy
-        run: cargo clippy -p rfluids --all-targets --all-features -- --no-deps
+        run: cargo clippy --workspace --all-targets --all-features -- --no-deps
 
   bindings:
     name: Check bindings are up-to-date
