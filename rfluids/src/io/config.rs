@@ -333,7 +333,7 @@ pub enum ConfigKey {
 /// - [CoolProp High-Level API](https://coolprop.org/coolprop/HighLevelAPI.html)
 /// - [`CoolProp` Configuration](https://coolprop.org/coolprop/Configuration.html)
 /// - [`CoolProp::set_config`](crate::native::CoolProp::set_config)
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 #[non_exhaustive]
 pub enum ConfigValue<'a> {
     /// Boolean.
