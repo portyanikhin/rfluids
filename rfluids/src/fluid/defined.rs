@@ -884,6 +884,13 @@ mod tests {
     test_output!(critical_temperature, water: 647.096, r444a: Err, incomp_water: Err);
     test_output!(flammability_hazard, water: 0.0, incomp_water: Err);
     test_output!(freezing_temperature, pg: 252.581_754_953_058_38, water: Err);
+    test_output!(
+        gas_constant,
+        water: 8.314_371_357_587,
+        incomp_water: Err,
+        pg: Err,
+        r22_pcsaft: Err
+    );
     test_output!(gwp20, r32: 2330.0, water: Err);
     test_output!(gwp100, r32: 675.0, water: Err);
     test_output!(gwp500, r32: 205.0, water: Err);
@@ -969,6 +976,25 @@ mod tests {
 
         // Then
         assert_eq!(*res, substance);
+    }
+
+    #[rstest]
+    #[case(Substance::from(Pure::Water).into_with_default_backend())]
+    #[case(Substance::from(IncompPure::Water).into_with_default_backend())]
+    #[case(Substance::from(PredefinedMix::R444A).into_with_default_backend())]
+    fn dipole_moment_unavailable(ctx: Context, #[case] payload: SubstanceWithBackend) {
+        // Given
+        let Context { pressure, temperature, .. } = ctx;
+        let sut = Fluid::try_from(payload).unwrap().in_state(pressure, temperature).unwrap();
+
+        // When
+        let res = sut.dipole_moment();
+
+        // Then
+        assert_eq!(
+            res,
+            Err(FluidOutputError::UnavailableTrivialOutput(FluidTrivialParam::DipoleMoment))
+        );
     }
 
     #[rstest]
