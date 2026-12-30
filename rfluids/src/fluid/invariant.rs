@@ -40,7 +40,7 @@ impl<S: StateVariant> Fluid<S> {
     ///
     /// # Errors
     ///
-    /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
+    /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
     pub fn acentric_factor(&self) -> OutputResult<f64> {
         self.trivial_output(FluidTrivialParam::AcentricFactor)
     }
@@ -49,7 +49,7 @@ impl<S: StateVariant> Fluid<S> {
     ///
     /// # Errors
     ///
-    /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
+    /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
     pub fn critical_density(&self) -> OutputResult<f64> {
         let key = FluidTrivialParam::DMassCritical;
         // Due to CoolProp freeze
@@ -63,7 +63,7 @@ impl<S: StateVariant> Fluid<S> {
     ///
     /// # Errors
     ///
-    /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
+    /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
     pub fn critical_molar_density(&self) -> OutputResult<f64> {
         let key = FluidTrivialParam::DMolarCritical;
         // Due to CoolProp freeze
@@ -77,7 +77,7 @@ impl<S: StateVariant> Fluid<S> {
     ///
     /// # Errors
     ///
-    /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
+    /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
     pub fn critical_pressure(&self) -> OutputResult<f64> {
         let key = FluidTrivialParam::PCritical;
         // Due to CoolProp freeze
@@ -91,7 +91,7 @@ impl<S: StateVariant> Fluid<S> {
     ///
     /// # Errors
     ///
-    /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
+    /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
     pub fn critical_temperature(&self) -> OutputResult<f64> {
         let key = FluidTrivialParam::TCritical;
         // Due to CoolProp freeze
@@ -120,7 +120,7 @@ impl<S: StateVariant> Fluid<S> {
     ///
     /// # Errors
     ///
-    /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
+    /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
     pub fn flammability_hazard(&self) -> OutputResult<f64> {
         self.non_negative_trivial_output(FluidTrivialParam::FH)
     }
@@ -129,7 +129,7 @@ impl<S: StateVariant> Fluid<S> {
     ///
     /// # Errors
     ///
-    /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
+    /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
     pub fn freezing_temperature(&self) -> OutputResult<f64> {
         self.positive_trivial_output(FluidTrivialParam::TFreeze)
     }
@@ -147,7 +147,7 @@ impl<S: StateVariant> Fluid<S> {
     ///
     /// # Errors
     ///
-    /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
+    /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
     pub fn gwp20(&self) -> OutputResult<f64> {
         self.non_negative_trivial_output(FluidTrivialParam::GWP20)
     }
@@ -156,7 +156,7 @@ impl<S: StateVariant> Fluid<S> {
     ///
     /// # Errors
     ///
-    /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
+    /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
     pub fn gwp100(&self) -> OutputResult<f64> {
         self.non_negative_trivial_output(FluidTrivialParam::GWP100)
     }
@@ -165,7 +165,7 @@ impl<S: StateVariant> Fluid<S> {
     ///
     /// # Errors
     ///
-    /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
+    /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
     pub fn gwp500(&self) -> OutputResult<f64> {
         self.non_negative_trivial_output(FluidTrivialParam::GWP500)
     }
@@ -174,7 +174,7 @@ impl<S: StateVariant> Fluid<S> {
     ///
     /// # Errors
     ///
-    /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
+    /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
     pub fn health_hazard(&self) -> OutputResult<f64> {
         self.non_negative_trivial_output(FluidTrivialParam::HH)
     }
@@ -183,7 +183,7 @@ impl<S: StateVariant> Fluid<S> {
     ///
     /// # Errors
     ///
-    /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
+    /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
     pub fn max_pressure(&self) -> OutputResult<f64> {
         self.positive_trivial_output(FluidTrivialParam::PMax)
     }
@@ -192,7 +192,7 @@ impl<S: StateVariant> Fluid<S> {
     ///
     /// # Errors
     ///
-    /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
+    /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
     pub fn max_temperature(&self) -> OutputResult<f64> {
         self.positive_trivial_output(FluidTrivialParam::TMax)
     }
@@ -201,7 +201,7 @@ impl<S: StateVariant> Fluid<S> {
     ///
     /// # Errors
     ///
-    /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
+    /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
     pub fn min_pressure(&self) -> OutputResult<f64> {
         self.positive_trivial_output(FluidTrivialParam::PMin)
     }
@@ -210,7 +210,7 @@ impl<S: StateVariant> Fluid<S> {
     ///
     /// # Errors
     ///
-    /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
+    /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
     pub fn min_temperature(&self) -> OutputResult<f64> {
         self.positive_trivial_output(FluidTrivialParam::TMin)
     }
@@ -219,7 +219,7 @@ impl<S: StateVariant> Fluid<S> {
     ///
     /// # Errors
     ///
-    /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
+    /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
     pub fn molar_mass(&self) -> OutputResult<f64> {
         self.positive_trivial_output(FluidTrivialParam::MolarMass)
     }
@@ -228,7 +228,7 @@ impl<S: StateVariant> Fluid<S> {
     ///
     /// # Errors
     ///
-    /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
+    /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
     pub fn odp(&self) -> OutputResult<f64> {
         self.non_negative_trivial_output(FluidTrivialParam::ODP)
     }
@@ -237,7 +237,7 @@ impl<S: StateVariant> Fluid<S> {
     ///
     /// # Errors
     ///
-    /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
+    /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
     pub fn physical_hazard(&self) -> OutputResult<f64> {
         self.non_negative_trivial_output(FluidTrivialParam::PH)
     }
@@ -246,7 +246,7 @@ impl<S: StateVariant> Fluid<S> {
     ///
     /// # Errors
     ///
-    /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
+    /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
     pub fn reducing_density(&self) -> OutputResult<f64> {
         mul(self.reducing_molar_density(), self.molar_mass())
     }
@@ -255,7 +255,7 @@ impl<S: StateVariant> Fluid<S> {
     ///
     /// # Errors
     ///
-    /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
+    /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
     pub fn reducing_molar_density(&self) -> OutputResult<f64> {
         self.positive_trivial_output(FluidTrivialParam::DMolarReducing)
     }
@@ -264,7 +264,7 @@ impl<S: StateVariant> Fluid<S> {
     ///
     /// # Errors
     ///
-    /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
+    /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
     pub fn reducing_pressure(&self) -> OutputResult<f64> {
         self.positive_trivial_output(FluidTrivialParam::PReducing)
     }
@@ -273,7 +273,7 @@ impl<S: StateVariant> Fluid<S> {
     ///
     /// # Errors
     ///
-    /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
+    /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
     pub fn reducing_temperature(&self) -> OutputResult<f64> {
         self.positive_trivial_output(FluidTrivialParam::TReducing)
     }
@@ -282,7 +282,7 @@ impl<S: StateVariant> Fluid<S> {
     ///
     /// # Errors
     ///
-    /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
+    /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
     pub fn triple_pressure(&self) -> OutputResult<f64> {
         self.positive_trivial_output(FluidTrivialParam::PTriple)
     }
@@ -291,7 +291,7 @@ impl<S: StateVariant> Fluid<S> {
     ///
     /// # Errors
     ///
-    /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
+    /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
     pub fn triple_temperature(&self) -> OutputResult<f64> {
         self.positive_trivial_output(FluidTrivialParam::TTriple)
     }
