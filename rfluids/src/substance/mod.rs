@@ -491,6 +491,79 @@ impl From<CustomMix> for Substance {
     }
 }
 
+#[cfg(feature = "serde")]
+impl serde::Serialize for Substance {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        match self {
+            Self::Pure(pure) => serializer.serialize_newtype_variant("Substance", 0, "pure", pure),
+            Self::IncompPure(incomp_pure) => {
+                serializer.serialize_newtype_variant("Substance", 1, "incomp_pure", incomp_pure)
+            }
+            Self::PredefinedMix(predefined_mix) => serializer.serialize_newtype_variant(
+                "Substance",
+                2,
+                "predefined_mix",
+                predefined_mix,
+            ),
+            Self::BinaryMix(binary_mix) => {
+                serializer.serialize_newtype_variant("Substance", 3, "binary_mix", binary_mix)
+            }
+            Self::CustomMix(custom_mix) => {
+                serializer.serialize_newtype_variant("Substance", 4, "custom_mix", custom_mix)
+            }
+        }
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for Substance {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        use serde::de::{self, IgnoredAny, MapAccess, Visitor};
+
+        const VARIANTS: &[&str] =
+            &["pure", "incomp_pure", "predefined_mix", "binary_mix", "custom_mix"];
+
+        struct SubstanceVisitor;
+
+        impl<'de> Visitor<'de> for SubstanceVisitor {
+            type Value = Substance;
+
+            fn expecting(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("a map with a single substance variant key")
+            }
+
+            fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
+            where
+                A: MapAccess<'de>,
+            {
+                let Some(key) = map.next_key::<String>()? else {
+                    return Err(de::Error::invalid_length(0, &self));
+                };
+                let substance = match key.as_str() {
+                    "pure" => Substance::Pure(map.next_value()?),
+                    "incomp_pure" => Substance::IncompPure(map.next_value()?),
+                    "predefined_mix" => Substance::PredefinedMix(map.next_value()?),
+                    "binary_mix" => Substance::BinaryMix(map.next_value()?),
+                    "custom_mix" => Substance::CustomMix(map.next_value()?),
+                    other => return Err(de::Error::unknown_variant(other, VARIANTS)),
+                };
+                if map.next_key::<IgnoredAny>()?.is_some() {
+                    return Err(de::Error::custom("expected a single substance variant"));
+                }
+                Ok(substance)
+            }
+        }
+
+        deserializer.deserialize_map(SubstanceVisitor)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use rstest::*;
@@ -976,5 +1049,52 @@ mod tests {
 
         // Then
         assert_eq!(res.is_some(), is_some);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(Pure::Water, r#"{"pure":"Water"}"#)]
+    #[case(IncompPure::Water, r#"{"incomp_pure":"Water"}"#)]
+    #[case(PredefinedMix::R444A, r#"{"predefined_mix":"R444A.mix"}"#)]
+    #[case(
+        BinaryMixKind::MPG.with_fraction(0.4).unwrap(),
+        r#"{"binary_mix":{"kind":"MPG","fraction":0.4}}"#
+    )]
+    #[case(
+        CustomMix::mass_based([(Pure::Water, 0.6), (Pure::Ethanol, 0.4)]).unwrap(),
+        r#"{"custom_mix":{"kind":"mass_based","components":{"Water":0.6,"Ethanol":0.4}}}"#
+    )]
+    fn serde(#[case] sut: impl Into<Substance>, #[case] expected: &str) {
+        // Given
+        let sut: Substance = sut.into();
+
+        // When
+        let json = serde_json::to_string(&sut).unwrap();
+        let deserialized: Substance = serde_json::from_str(&json).unwrap();
+
+        // Then
+        assert_eq!(json, expected);
+        assert_eq!(deserialized, sut);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case("{}")]
+    #[case("{1:2}")]
+    #[case(r#"{"unknown":"Water"}"#)]
+    #[case(r#"{"pure":"Unknown"}"#)]
+    #[case(r#"{"incomp_pure":"Unknown"}"#)]
+    #[case(r#"{"predefined_mix":"Unknown"}"#)]
+    #[case(r#"{"binary_mix":42}"#)]
+    #[case(r#"{"custom_mix":42}"#)]
+    #[case(r#"{"pure":"Water","incomp_pure":"Water"}"#)]
+    #[case(r#"{"pure":"Water",1:2}"#)]
+    #[case("42")]
+    fn serde_invalid(#[case] json: &str) {
+        // When
+        let res: Result<Substance, _> = serde_json::from_str(json);
+
+        // Then
+        assert!(res.is_err());
     }
 }

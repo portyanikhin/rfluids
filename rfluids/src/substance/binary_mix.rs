@@ -563,6 +563,76 @@ impl Display for BinaryMix {
     }
 }
 
+#[cfg(feature = "serde")]
+crate::serde::impl_serde_str!(BinaryMixKind);
+
+#[cfg(feature = "serde")]
+impl serde::Serialize for BinaryMix {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeStruct;
+
+        let mut state = serializer.serialize_struct("BinaryMix", 2)?;
+        state.serialize_field("kind", &self.kind)?;
+        state.serialize_field("fraction", &self.fraction)?;
+        state.end()
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for BinaryMix {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        use serde::de::{self, IgnoredAny, MapAccess, Visitor};
+
+        struct BinaryMixVisitor;
+
+        impl<'de> Visitor<'de> for BinaryMixVisitor {
+            type Value = BinaryMix;
+
+            fn expecting(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("struct BinaryMix")
+            }
+
+            fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
+            where
+                A: MapAccess<'de>,
+            {
+                let mut kind: Option<BinaryMixKind> = None;
+                let mut fraction: Option<f64> = None;
+                while let Some(key) = map.next_key::<String>()? {
+                    match key.as_str() {
+                        "kind" => {
+                            if kind.is_some() {
+                                return Err(de::Error::duplicate_field("kind"));
+                            }
+                            kind = Some(map.next_value()?);
+                        }
+                        "fraction" => {
+                            if fraction.is_some() {
+                                return Err(de::Error::duplicate_field("fraction"));
+                            }
+                            fraction = Some(map.next_value()?);
+                        }
+                        _ => {
+                            let _ = map.next_value::<IgnoredAny>()?;
+                        }
+                    }
+                }
+                let kind = kind.ok_or_else(|| de::Error::missing_field("kind"))?;
+                let fraction = fraction.ok_or_else(|| de::Error::missing_field("fraction"))?;
+                kind.with_fraction(fraction).map_err(de::Error::custom)
+            }
+        }
+
+        deserializer.deserialize_struct("BinaryMix", &["kind", "fraction"], BinaryMixVisitor)
+    }
+}
+
 /// Error during creation of [`BinaryMix`].
 #[derive(Clone, Debug, PartialEq, thiserror::Error)]
 #[non_exhaustive]
@@ -864,5 +934,165 @@ mod tests {
 
         // Then
         assert_eq!(res, "MPG[0.4]");
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(MPG, r#""MPG""#)]
+    #[case(MEG, r#""MEG""#)]
+    #[case(LiBr, r#""LiBr""#)]
+    fn serde_kind(#[case] sut: BinaryMixKind, #[case] expected: &str) {
+        // When
+        let json = serde_json::to_string(&sut).unwrap();
+        let deserialized: BinaryMixKind = serde_json::from_str(&json).unwrap();
+
+        // Then
+        assert_eq!(json, expected);
+        assert_eq!(deserialized, sut);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#""mpg""#, MPG)]
+    #[case(r#""libr""#, LiBr)]
+    fn serde_kind_case_insensitive(#[case] json: &str, #[case] expected: BinaryMixKind) {
+        // When
+        let res: BinaryMixKind = serde_json::from_str(json).unwrap();
+
+        // Then
+        assert_eq!(res, expected);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#""""#)]
+    #[case(r#""unknown""#)]
+    fn serde_kind_invalid_str(#[case] json: &str) {
+        // When
+        let res: Result<BinaryMixKind, _> = serde_json::from_str(json);
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde_kind_invalid_type() {
+        // When
+        let res: Result<BinaryMixKind, _> = serde_json::from_str("42");
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde() {
+        // Given
+        let sut = MPG.with_fraction(0.4).unwrap();
+
+        // When
+        let json = serde_json::to_string(&sut).unwrap();
+        let deserialized: BinaryMix = serde_json::from_str(&json).unwrap();
+
+        // Then
+        assert_eq!(json, r#"{"kind":"MPG","fraction":0.4}"#);
+        assert_eq!(deserialized, sut);
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde_unknown_field() {
+        // When
+        let res: BinaryMix =
+            serde_json::from_str(r#"{"kind":"mpg","fraction":0.4,"extra":true}"#).unwrap();
+
+        // Then
+        assert_eq!(res, MPG.with_fraction(0.4).unwrap());
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#"{"kind":"MPG","fraction":999.0}"#)]
+    #[case(r#"{"kind":"MPG","fraction":-0.1}"#)]
+    #[case(r#"{"kind":"FRE","fraction":0.1}"#)]
+    fn serde_invalid_fraction(#[case] json: &str) {
+        // When
+        let res: Result<BinaryMix, _> = serde_json::from_str(json);
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#"{"fraction":0.4}"#)]
+    #[case(r#"{"kind":"MPG"}"#)]
+    fn serde_missing_field(#[case] json: &str) {
+        // When
+        let res: Result<BinaryMix, _> = serde_json::from_str(json);
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#"{"kind":"MPG","kind":"MEG","fraction":0.4}"#)]
+    #[case(r#"{"kind":"MPG","fraction":0.4,"fraction":0.5}"#)]
+    fn serde_duplicate_field(#[case] json: &str) {
+        // When
+        let res: Result<BinaryMix, _> = serde_json::from_str(json);
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#"{"kind":"Unknown","fraction":0.4}"#)]
+    #[case(r#"{"kind":"MPG","fraction":"bad"}"#)]
+    fn serde_invalid_value(#[case] json: &str) {
+        // When
+        let res: Result<BinaryMix, _> = serde_json::from_str(json);
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case("{1:2}")]
+    #[case(r#"{"extra":invalid}"#)]
+    fn serde_malformed(#[case] json: &str) {
+        // When
+        let res: Result<BinaryMix, _> = serde_json::from_str(json);
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde_invalid_type() {
+        // When
+        let res: Result<BinaryMix, _> = serde_json::from_str("42");
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde_writer_error() {
+        // Given
+        let sut = MPG.with_fraction(0.4).unwrap();
+        let json = serde_json::to_string(&sut).unwrap();
+
+        // When / Then
+        for len in 0..json.len() {
+            let mut buf = vec![0u8; len];
+            assert!(serde_json::to_writer(buf.as_mut_slice(), &sut).is_err());
+        }
     }
 }

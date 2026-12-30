@@ -624,6 +624,9 @@ pub enum IncompPure {
     ZS55,
 }
 
+#[cfg(feature = "serde")]
+crate::serde::impl_serde_str!(IncompPure);
+
 #[cfg(test)]
 mod tests {
     use std::str::FromStr;
@@ -831,5 +834,54 @@ mod tests {
 
         // Then
         assert_eq!(res.len(), 2);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(Water, r#""Water""#)]
+    #[case(Air, r#""Air""#)]
+    #[case(AS10, r#""AS10""#)]
+    fn serde(#[case] sut: IncompPure, #[case] expected: &str) {
+        // When
+        let json = serde_json::to_string(&sut).unwrap();
+        let deserialized: IncompPure = serde_json::from_str(&json).unwrap();
+
+        // Then
+        assert_eq!(json, expected);
+        assert_eq!(deserialized, sut);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#""H2O""#, Water)]
+    #[case(r#""water""#, Water)]
+    fn serde_aliases(#[case] json: &str, #[case] expected: IncompPure) {
+        // When
+        let res: IncompPure = serde_json::from_str(json).unwrap();
+
+        // Then
+        assert_eq!(res, expected);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#""""#)]
+    #[case(r#""unknown""#)]
+    fn serde_invalid_str(#[case] json: &str) {
+        // When
+        let res: Result<IncompPure, _> = serde_json::from_str(json);
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde_invalid_type() {
+        // When
+        let res: Result<IncompPure, _> = serde_json::from_str("42");
+
+        // Then
+        assert!(res.is_err());
     }
 }

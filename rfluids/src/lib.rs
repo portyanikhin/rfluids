@@ -233,6 +233,8 @@ pub mod io;
 pub mod native;
 mod ops;
 pub mod prelude;
+#[cfg(feature = "serde")]
+mod serde;
 mod state_variant;
 pub mod substance;
 #[cfg(test)]

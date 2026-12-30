@@ -532,6 +532,9 @@ impl TryFrom<f64> for FluidTrivialParam {
     }
 }
 
+#[cfg(feature = "serde")]
+crate::serde::impl_serde_str!(FluidParam, FluidTrivialParam);
+
 #[cfg(test)]
 mod tests {
     use std::{
@@ -1012,5 +1015,92 @@ mod tests {
         assert_eq!(err1.value(), invalid.to_string());
         assert_eq!(err2.target(), "FluidTrivialParam");
         assert_eq!(err2.value(), invalid.to_string());
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(T, r#""T""#)]
+    #[case(P, r#""P""#)]
+    #[case(DMass, r#""Dmass""#)]
+    #[case(HMass, r#""Hmass""#)]
+    #[case(Conductivity, r#""conductivity""#)]
+    #[case(Phase, r#""Phase""#)]
+    fn serde_param(#[case] sut: FluidParam, #[case] expected: &str) {
+        // When
+        let json = serde_json::to_string(&sut).unwrap();
+        let deserialized: FluidParam = serde_json::from_str(&json).unwrap();
+
+        // Then
+        assert_eq!(json, expected);
+        assert_eq!(deserialized, sut);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(MolarMass, r#""molar_mass""#)]
+    #[case(TCritical, r#""T_critical""#)]
+    #[case(PCritical, r#""P_critical""#)]
+    #[case(TMax, r#""T_max""#)]
+    #[case(GWP100, r#""GWP100""#)]
+    fn serde_trivial_param(#[case] sut: FluidTrivialParam, #[case] expected: &str) {
+        // When
+        let json = serde_json::to_string(&sut).unwrap();
+        let deserialized: FluidTrivialParam = serde_json::from_str(&json).unwrap();
+
+        // Then
+        assert_eq!(json, expected);
+        assert_eq!(deserialized, sut);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#""L""#, Conductivity)]
+    #[case(r#""D""#, DMass)]
+    #[case(r#""V""#, DynamicViscosity)]
+    fn serde_param_aliases(#[case] json: &str, #[case] expected: FluidParam) {
+        // When
+        let res: FluidParam = serde_json::from_str(json).unwrap();
+
+        // Then
+        assert_eq!(res, expected);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#""Tcrit""#, TCritical)]
+    #[case(r#""M""#, MolarMass)]
+    #[case(r#""pcrit""#, PCritical)]
+    fn serde_trivial_param_aliases(#[case] json: &str, #[case] expected: FluidTrivialParam) {
+        // When
+        let res: FluidTrivialParam = serde_json::from_str(json).unwrap();
+
+        // Then
+        assert_eq!(res, expected);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#""""#)]
+    #[case(r#""unknown""#)]
+    fn serde_invalid_str(#[case] json: &str) {
+        // When
+        let res1: Result<FluidParam, _> = serde_json::from_str(json);
+        let res2: Result<FluidTrivialParam, _> = serde_json::from_str(json);
+
+        // Then
+        assert!(res1.is_err());
+        assert!(res2.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde_invalid_type() {
+        // When
+        let res1: Result<FluidParam, _> = serde_json::from_str("42");
+        let res2: Result<FluidTrivialParam, _> = serde_json::from_str("42");
+
+        // Then
+        assert!(res1.is_err());
+        assert!(res2.is_err());
     }
 }

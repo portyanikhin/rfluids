@@ -36,11 +36,14 @@ mod tabular;
 use std::{
     borrow::Cow,
     fmt::{Display, Formatter},
+    str::FromStr,
 };
 
 pub use base::*;
 pub use default::*;
 pub use tabular::*;
+
+use crate::ParseError;
 
 /// `CoolProp` backend.
 ///
@@ -72,6 +75,17 @@ pub use tabular::*;
 ///
 /// let svd = BaseBackend::Heos.with(TabularMethod::SvdSbtl);
 /// assert_eq!(svd.name(), "SVDSBTL&HEOS");
+/// ```
+///
+/// Conversion between [`&str`](str):
+///
+/// ```
+/// use std::str::FromStr;
+///
+/// use rfluids::prelude::*;
+///
+/// assert_eq!(Backend::from_str("HEOS"), Ok(BaseBackend::Heos.into()));
+/// assert_eq!(Backend::try_from("ttse&heos"), Ok(BaseBackend::Heos.with(TabularMethod::Ttse)));
 /// ```
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum Backend {
@@ -122,6 +136,48 @@ impl Display for Backend {
 impl From<BaseBackend> for Backend {
     fn from(value: BaseBackend) -> Self {
         Self::Base(value)
+    }
+}
+
+impl FromStr for Backend {
+    type Err = ParseError;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        if let Some((method, base)) = s.split_once('&') {
+            let method = TabularMethod::from_str(method).map_err(|_| ParseError::new::<Self>(s))?;
+            let base = BaseBackend::from_str(base).map_err(|_| ParseError::new::<Self>(s))?;
+            Ok(Self::Tabular { base, method })
+        } else {
+            BaseBackend::from_str(s).map(Self::Base).map_err(|_| ParseError::new::<Self>(s))
+        }
+    }
+}
+
+impl TryFrom<&str> for Backend {
+    type Error = ParseError;
+
+    fn try_from(value: &str) -> Result<Self, Self::Error> {
+        Self::from_str(value)
+    }
+}
+
+#[cfg(feature = "serde")]
+impl serde::Serialize for Backend {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.serialize_str(&self.name())
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for Backend {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        crate::serde::deserialize_from_str(deserializer)
     }
 }
 
@@ -186,5 +242,101 @@ mod tests {
 
         // Then
         assert_eq!(res, expected);
+    }
+
+    #[rstest]
+    #[case(vec!["HEOS", "heos"], Heos)]
+    #[case(vec!["IF97", "if97"], If97)]
+    #[case(vec!["TTSE&HEOS", "ttse&heos"], Heos.with(Ttse))]
+    #[case(vec!["BICUBIC&REFPROP", "bicubic&refprop"], Refprop.with(Bicubic))]
+    #[case(vec!["SVDSBTL&HEOS", "svdsbtl&heos"], Heos.with(SvdSbtl))]
+    fn from_valid_str(#[case] valid: Vec<&str>, #[case] expected: impl Into<Backend>) {
+        // Given
+        let expected = expected.into();
+
+        for s in valid {
+            // When
+            let res1 = Backend::from_str(s).unwrap();
+            let res2 = Backend::try_from(s).unwrap();
+
+            // Then
+            assert_eq!(res1, expected);
+            assert_eq!(res2, expected);
+        }
+    }
+
+    #[rstest]
+    #[case("")]
+    #[case("UNKNOWN")]
+    #[case("TTSE")]
+    #[case("TTSE&")]
+    #[case("&HEOS")]
+    #[case("TTSE&UNKNOWN")]
+    #[case("UNKNOWN&HEOS")]
+    #[case("TTSE&HEOS&EXTRA")]
+    fn from_invalid_str(#[case] invalid: &str) {
+        // When
+        let err1 = Backend::from_str(invalid).unwrap_err();
+        let err2 = Backend::try_from(invalid).unwrap_err();
+
+        // Then
+        assert_eq!(err1, err2);
+        assert_eq!(err1.target(), "Backend");
+        assert_eq!(err1.value(), invalid);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(Heos, r#""HEOS""#)]
+    #[case(If97, r#""IF97""#)]
+    #[case(Heos.with(Ttse), r#""TTSE&HEOS""#)]
+    #[case(Refprop.with(Bicubic), r#""BICUBIC&REFPROP""#)]
+    #[case(Heos.with(SvdSbtl), r#""SVDSBTL&HEOS""#)]
+    fn serde(#[case] sut: impl Into<Backend>, #[case] expected: &str) {
+        // Given
+        let sut = sut.into();
+
+        // When
+        let json = serde_json::to_string(&sut).unwrap();
+        let deserialized: Backend = serde_json::from_str(&json).unwrap();
+
+        // Then
+        assert_eq!(json, expected);
+        assert_eq!(deserialized, sut);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#""heos""#, Heos)]
+    #[case(r#""ttse&heos""#, Heos.with(Ttse))]
+    fn serde_case_insensitive(#[case] json: &str, #[case] expected: impl Into<Backend>) {
+        // When
+        let res: Backend = serde_json::from_str(json).unwrap();
+
+        // Then
+        assert_eq!(res, expected.into());
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#""""#)]
+    #[case(r#""TTSE&UNKNOWN""#)]
+    #[case(r#""UNKNOWN&HEOS""#)]
+    fn serde_invalid_str(#[case] json: &str) {
+        // When
+        let res: Result<Backend, _> = serde_json::from_str(json);
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde_invalid_type() {
+        // When
+        let res: Result<Backend, _> = serde_json::from_str("42");
+
+        // Then
+        assert!(res.is_err());
     }
 }

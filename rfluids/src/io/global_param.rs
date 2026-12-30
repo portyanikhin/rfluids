@@ -102,6 +102,9 @@ pub enum GlobalParam {
     PcSaftJsonSchema,
 }
 
+#[cfg(feature = "serde")]
+crate::serde::impl_serde_str!(GlobalParam);
+
 #[cfg(test)]
 mod tests {
     use std::str::FromStr;
@@ -177,5 +180,55 @@ mod tests {
         // Then
         assert!(res1.is_err());
         assert!(res2.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(Version, r#""version""#)]
+    #[case(HomePath, r#""HOME""#)]
+    #[case(PureList, r#""fluids_list""#)]
+    fn serde(#[case] sut: GlobalParam, #[case] expected: &str) {
+        // When
+        let json = serde_json::to_string(&sut).unwrap();
+        let deserialized: GlobalParam = serde_json::from_str(&json).unwrap();
+
+        // Then
+        assert_eq!(json, expected);
+        assert_eq!(deserialized, sut);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#""VERSION""#, Version)]
+    #[case(r#""HomePath""#, HomePath)]
+    #[case(r#""PureList""#, PureList)]
+    fn serde_aliases(#[case] json: &str, #[case] expected: GlobalParam) {
+        // When
+        let res: GlobalParam = serde_json::from_str(json).unwrap();
+
+        // Then
+        assert_eq!(res, expected);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#""""#)]
+    #[case(r#""unknown""#)]
+    fn serde_invalid_str(#[case] json: &str) {
+        // When
+        let res: Result<GlobalParam, _> = serde_json::from_str(json);
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde_invalid_type() {
+        // When
+        let res: Result<GlobalParam, _> = serde_json::from_str("42");
+
+        // Then
+        assert!(res.is_err());
     }
 }

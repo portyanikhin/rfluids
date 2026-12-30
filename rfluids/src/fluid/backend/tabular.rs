@@ -100,6 +100,9 @@ pub enum TabularMethod {
     SvdSbtl,
 }
 
+#[cfg(feature = "serde")]
+crate::serde::impl_serde_str!(TabularMethod);
+
 #[cfg(test)]
 mod tests {
     use std::str::FromStr;
@@ -151,5 +154,54 @@ mod tests {
         // Then
         assert!(res1.is_err());
         assert!(res2.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(Ttse, r#""TTSE""#)]
+    #[case(Bicubic, r#""BICUBIC""#)]
+    #[case(SvdSbtl, r#""SVDSBTL""#)]
+    fn serde(#[case] sut: TabularMethod, #[case] expected: &str) {
+        // When
+        let json = serde_json::to_string(&sut).unwrap();
+        let deserialized: TabularMethod = serde_json::from_str(&json).unwrap();
+
+        // Then
+        assert_eq!(json, expected);
+        assert_eq!(deserialized, sut);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#""ttse""#, Ttse)]
+    #[case(r#""Bicubic""#, Bicubic)]
+    fn serde_case_insensitive(#[case] json: &str, #[case] expected: TabularMethod) {
+        // When
+        let res: TabularMethod = serde_json::from_str(json).unwrap();
+
+        // Then
+        assert_eq!(res, expected);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#""""#)]
+    #[case(r#""UNKNOWN""#)]
+    fn serde_invalid_str(#[case] json: &str) {
+        // When
+        let res: Result<TabularMethod, _> = serde_json::from_str(json);
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde_invalid_type() {
+        // When
+        let res: Result<TabularMethod, _> = serde_json::from_str("42");
+
+        // Then
+        assert!(res.is_err());
     }
 }

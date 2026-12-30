@@ -158,6 +158,9 @@ impl TryFrom<f64> for Phase {
     }
 }
 
+#[cfg(feature = "serde")]
+crate::serde::impl_serde_str!(Phase);
+
 #[cfg(test)]
 mod tests {
     use std::str::FromStr;
@@ -312,5 +315,62 @@ mod tests {
 
         // Then
         assert_eq!(res.len(), 2);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(Liquid, r#""phase_liquid""#)]
+    #[case(Supercritical, r#""phase_supercritical""#)]
+    #[case(SupercriticalGas, r#""phase_supercritical_gas""#)]
+    #[case(SupercriticalLiquid, r#""phase_supercritical_liquid""#)]
+    #[case(CriticalPoint, r#""phase_critical_point""#)]
+    #[case(Gas, r#""phase_gas""#)]
+    #[case(TwoPhase, r#""phase_twophase""#)]
+    #[case(Unknown, r#""phase_unknown""#)]
+    #[case(NotImposed, r#""phase_not_imposed""#)]
+    fn serde(#[case] sut: Phase, #[case] expected: &str) {
+        // When
+        let json = serde_json::to_string(&sut).unwrap();
+        let deserialized: Phase = serde_json::from_str(&json).unwrap();
+
+        // Then
+        assert_eq!(json, expected);
+        assert_eq!(deserialized, sut);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#""liquid""#, Liquid)]
+    #[case(r#""GAS""#, Gas)]
+    #[case(r#""two_phase""#, TwoPhase)]
+    #[case(r#""NotImposed""#, NotImposed)]
+    fn serde_aliases(#[case] json: &str, #[case] expected: Phase) {
+        // When
+        let res: Phase = serde_json::from_str(json).unwrap();
+
+        // Then
+        assert_eq!(res, expected);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#""""#)]
+    #[case(r#""plasma""#)]
+    fn serde_invalid_str(#[case] json: &str) {
+        // When
+        let res: Result<Phase, _> = serde_json::from_str(json);
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde_invalid_type() {
+        // When
+        let res: Result<Phase, _> = serde_json::from_str("42");
+
+        // Then
+        assert!(res.is_err());
     }
 }
