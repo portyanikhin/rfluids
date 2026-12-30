@@ -101,6 +101,21 @@ impl<S: StateVariant> Fluid<S> {
         self.positive_trivial_output(key)
     }
 
+    /// Dipole moment **\[C·m\]**.
+    ///
+    /// # Notes
+    ///
+    /// `CoolProp` currently implements dipole moment lookup only for the
+    /// [`Refprop`](crate::fluid::backend::BaseBackend::Refprop) backend.
+    /// Other backends return [`FluidOutputError::UnavailableTrivialOutput`].
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
+    pub fn dipole_moment(&self) -> OutputResult<f64> {
+        self.non_negative_trivial_output(FluidTrivialParam::DipoleMoment)
+    }
+
     /// Flammability hazard index **\[dimensionless\]**.
     ///
     /// # Errors
@@ -117,6 +132,15 @@ impl<S: StateVariant> Fluid<S> {
     /// Returns a [`FluidOutputError`] if the property is not available for the specified substance.
     pub fn freezing_temperature(&self) -> OutputResult<f64> {
         self.positive_trivial_output(FluidTrivialParam::TFreeze)
+    }
+
+    /// Molar gas constant **\[J/mol/K\]**.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`FluidOutputError`] if the property is not available or calculation fails.
+    pub fn gas_constant(&self) -> OutputResult<f64> {
+        self.positive_trivial_output(FluidTrivialParam::GasConstant)
     }
 
     /// 20-year global warming potential **\[dimensionless\]**.
