@@ -1,6 +1,6 @@
 // cSpell:disable
 
-use crate::{config, io::SubstanceParam, native::CoolProp};
+use crate::{io::SubstanceParam, native::CoolProp};
 
 /// `CoolProp` pure or pseudo-pure substances.
 ///
@@ -1390,9 +1390,8 @@ impl Pure {
     /// Aliases.
     #[must_use]
     pub fn aliases(&self) -> Vec<String> {
-        let sep = config::get().list_punctuation;
-        CoolProp::get_substance_param(self, SubstanceParam::Aliases)
-            .map(|aliases| aliases.split(sep).map(|s| s.trim().to_string()).collect())
+        CoolProp::get_substance_param(self, SubstanceParam::AliasesBar)
+            .map(|aliases| aliases.split('|').map(|s| s.trim().to_string()).collect())
             .unwrap_or_default()
     }
 
@@ -1917,6 +1916,34 @@ mod tests {
 
     #[rstest]
     #[case(Water, vec!["water", "WATER", "H2O", "h2o", "R718"])]
+    #[case(PropyleneGlycol, vec!["1,2-Propanediol", "PROPYLENEGLYCOL", "PGLYCOL", "PG"])]
+    #[case(Dichloroethane, vec!["DICHLOROETHANE", "1,2-dichloroethane", "1,2-DICHLOROETHANE"])]
+    #[case(
+        R1130E,
+        vec!["trans-1,2-dichloroethene", "trans-12-dichloroethene", "R1130E", "R-1130(E)"]
+    )]
+    #[case(R1132E, vec!["trans-1,2-difluoroethene", "R1132E", "R-1132E", "R-1132(E)"])]
+    #[case(
+        R1233zdE,
+        vec!["R-1233zd(E)", "R1233zdE", "R1233ZDE", "TRANS-1-CHLORO-3,3,3-TRIFLUOROPROPENE"]
+    )]
+    #[case(R1243zf, vec!["R1243ZF", "R-1243zf", "3,3,3-trifluoroprop-1-ene"])]
+    #[case(
+        R1336mzzE,
+        vec![
+            "(E)-1,1,1,4,4,4-HEXAFLUORO-2-BUTENE",
+            "r1336mzz(e)",
+            "R1336mzz(E)",
+            "(E)-1,1,1,4,4,4-Hexafluoro-2-butene",
+            "R1336MZZ(E)",
+            "(e)-1,1,1,4,4,4-hexafluoro-2-butene",
+            "R1336MZZE"
+        ]
+    )]
+    #[case(
+        R1336mzzZ,
+        vec!["R1336MZZZ", "R1336mzz(Z)", "HFO-1336mzz-Z", "cis-1,1,1,4,4,4-Hexafluoro-2-butene"]
+    )]
     #[case(SES36, Vec::new())]
     fn aliases(#[case] sut: Pure, #[case] expected: Vec<&str>) {
         // When
