@@ -9,6 +9,7 @@ on:
 env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: -Dwarnings
+  RUSTDOCFLAGS: -Dwarnings
 
 jobs:
   rustfmt:
@@ -38,6 +39,18 @@ jobs:
           components: clippy
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets --all-features -- --no-deps
+
+  docs:
+    name: Check documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v7
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+      - name: Build documentation
+        run: cargo doc --workspace --no-deps --all-features
 
   bindings:
     name: Check bindings are up-to-date
@@ -97,7 +110,7 @@ jobs:
           echo "✅ Committed bindings are semantically identical to generated version"
 
   tests:
-    needs: [rustfmt, clippy, bindings]
+    needs: [rustfmt, clippy, docs, bindings]
     name: Tests / ${{ matrix.platform.label }} / rust-${{ matrix.toolchain }}
     runs-on: ${{ matrix.platform.os }}
     timeout-minutes: 45
@@ -130,7 +143,7 @@ jobs:
         run: cargo test --verbose
 
   coverage:
-    needs: [rustfmt, clippy, bindings, tests]
+    needs: [rustfmt, clippy, docs, bindings, tests]
     name: Code coverage
     runs-on: ubuntu-latest
     timeout-minutes: 45
