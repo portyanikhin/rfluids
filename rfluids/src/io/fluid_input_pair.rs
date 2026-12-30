@@ -223,6 +223,7 @@ impl From<FluidInputPair> for (FluidParam, FluidParam) {
 impl TryFrom<(FluidParam, FluidParam)> for FluidInputPair {
     type Error = FluidInputPairError;
 
+    #[expect(clippy::too_many_lines, reason = "exhaustive flat match over all valid input pairs")]
     fn try_from(value: (FluidParam, FluidParam)) -> Result<Self, Self::Error> {
         match value {
             (FluidParam::Q, FluidParam::T) | (FluidParam::T, FluidParam::Q) => {

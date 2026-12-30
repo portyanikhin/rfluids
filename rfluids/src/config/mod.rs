@@ -109,8 +109,6 @@
 //! `COOLPROP_SVDSBTL_SAMPLING_THREADS` environment variable before the native library is first
 //! loaded.
 
-#![allow(clippy::struct_excessive_bools)]
-
 mod declare;
 
 use std::{
@@ -458,6 +456,7 @@ pub fn update(f: impl FnOnce(&mut Config)) -> Result<(), ConfigError> {
 ///
 /// `CoolProp` configuration is global. For predictable behavior, reset configuration only before
 /// running calculations, or as part of test setup/teardown when no calculations are running.
+#[expect(clippy::missing_panics_doc, reason = "default configuration is always valid")]
 pub fn reset() {
     set(Config::default()).expect("default configuration should be valid");
 }

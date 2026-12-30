@@ -25,8 +25,6 @@
 //! Each substance type can be converted into the [`Substance`] enum
 //! using the standard [`From`]/[`Into`] traits.
 
-#![allow(non_camel_case_types, clippy::doc_markdown)]
-
 mod binary_mix;
 mod custom_mix;
 mod incomp_pure;

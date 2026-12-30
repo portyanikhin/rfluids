@@ -200,7 +200,7 @@ mod tests {
             let (err_code, err_message, capacity) = sut.as_mut_parts();
             unsafe {
                 *err_code = 42;
-                *err_message = b'E' as c_char;
+                *err_message.cast::<u8>() = b'E';
             }
             let res = sut.into_result().unwrap_err();
 

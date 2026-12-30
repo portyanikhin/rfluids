@@ -37,7 +37,13 @@ impl CoolProp {
     pub fn get_debug_level() -> u8 {
         let coolprop = COOLPROP.shared_access();
         let level = unsafe { coolprop.get_debug_level() };
-        level.clamp(MIN_DEBUG_LEVEL.into(), MAX_DEBUG_LEVEL.into()) as u8
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "clamped to `MIN_DEBUG_LEVEL..=MAX_DEBUG_LEVEL` (0..=10)"
+        )]
+        let level = level.clamp(MIN_DEBUG_LEVEL.into(), MAX_DEBUG_LEVEL.into()) as u8;
+        level
     }
 
     /// Returns a global string parameter from `CoolProp`.

@@ -674,6 +674,10 @@ impl Fluid {
     /// # See Also
     ///
     /// - [`Fluid::in_state`](crate::fluid::Fluid::in_state)
+    #[expect(
+        clippy::missing_panics_doc,
+        reason = "typestate invariant guarantees previous state and phase are valid for rollback"
+    )]
     pub fn update(&mut self, input1: FluidInput, input2: FluidInput) -> StateResult<&mut Self> {
         if let Err(err) = self.inner_update(input1, input2) {
             if let FluidStateError::UpdateFailed(_) = err {
@@ -746,6 +750,10 @@ impl Fluid {
     /// # See Also
     ///
     /// - [`Fluid::update`](crate::fluid::Fluid::update)
+    #[expect(
+        clippy::missing_panics_doc,
+        reason = "substance, backend, and specified phase were validated when `self` was created"
+    )]
     pub fn in_state(&self, input1: FluidInput, input2: FluidInput) -> StateResult<Self> {
         let mut fluid = Fluid::builder()
             .substance(self.substance.clone())

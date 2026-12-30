@@ -52,5 +52,11 @@ pub(crate) fn try_from<T: TryFrom<u8, Error = ParseError>>(value: f64) -> Result
     if !(f64::from(u8::MIN)..=f64::from(u8::MAX)).contains(&value) || value.fract() != 0.0 {
         return Err(ParseError::new::<T>(value));
     }
-    T::try_from(value as u8).map_err(|_| ParseError::new::<T>(value))
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "value is checked to be an exact integer in `u8::MIN..=u8::MAX`"
+    )]
+    let raw = value as u8;
+    T::try_from(raw).map_err(|_| ParseError::new::<T>(value))
 }

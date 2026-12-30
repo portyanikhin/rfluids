@@ -40,3 +40,6 @@ coolprop-sys-windows-aarch64 = { path = "../coolprop-sys-windows-aarch64", versi
 
 [target.'cfg(all(target_os = "windows", target_arch = "x86_64"))'.dependencies]
 coolprop-sys-windows-x86-64 = { path = "../coolprop-sys-windows-x86-64", version = "8.0.0" }
+
+[lints]
+workspace = true

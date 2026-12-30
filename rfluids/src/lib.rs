@@ -222,16 +222,7 @@
 //! <a href="https://github.com/portyanikhin/rfluids/blob/main/LICENSE">MIT License</a>
 //! </sup>
 
-#![warn(clippy::all, clippy::pedantic, missing_docs)]
-#![allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
-    clippy::cast_sign_loss,
-    clippy::float_cmp,
-    clippy::too_many_lines,
-    clippy::missing_panics_doc,
-    clippy::large_stack_arrays
-)]
+#![warn(missing_docs)]
 
 mod cache;
 pub mod config;

@@ -12,3 +12,6 @@ keywords = ["CoolProp", "native", "binaries", "Linux", "AArch64"]
 categories = ["api-bindings", "science"]
 
 [dependencies]
+
+[lints]
+workspace = true

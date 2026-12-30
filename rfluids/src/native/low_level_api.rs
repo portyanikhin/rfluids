@@ -117,6 +117,10 @@ impl AbstractState {
     ///
     /// Returns a [`CoolPropError`] for invalid inputs.
     ///
+    /// # Panics
+    ///
+    /// Panics if `fractions.len()` exceeds [`c_long::MAX`].
+    ///
     /// # Examples
     ///
     /// For incompressible binary mixtures:
@@ -146,11 +150,13 @@ impl AbstractState {
         }
         let mut err_buffer = ErrorBuffer::default();
         let (err_code, err_message, err_buffer_capacity) = err_buffer.as_mut_parts();
+        let len =
+            c_long::try_from(fractions.len()).expect("fractions length should fit into `c_long`");
         self.with_coolprop(|coolprop| unsafe {
             coolprop.AbstractState_set_fractions(
                 self.handle,
                 fractions.as_ptr(),
-                fractions.len() as c_long,
+                len,
                 err_code,
                 err_message,
                 err_buffer_capacity,
@@ -1113,7 +1119,7 @@ mod tests {
                 coolprop.AbstractState_get_mole_fractions(
                     sut.handle,
                     actual_fractions.as_mut_ptr(),
-                    actual_fractions.len() as c_long,
+                    c_long::try_from(actual_fractions.len()).unwrap(),
                     &raw mut count,
                     err_code,
                     err_message,
@@ -1124,7 +1130,7 @@ mod tests {
 
             // Then
             assert_eq!(actual_names, expected_names);
-            assert_eq!(count, expected_fractions.len() as c_long);
+            assert_eq!(count, c_long::try_from(expected_fractions.len()).unwrap());
             for (actual, &expected) in actual_fractions.into_iter().zip(expected_fractions) {
                 assert_relative_eq!(actual, expected);
             }

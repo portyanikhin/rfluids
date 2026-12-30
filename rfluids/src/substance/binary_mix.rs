@@ -444,6 +444,10 @@ impl BinaryMixKind {
     /// assert_eq!(BinaryMixKind::MPG.min_fraction(), 0.0);
     /// ```
     #[must_use]
+    #[expect(
+        clippy::missing_panics_doc,
+        reason = "all `BinaryMixKind` variants define a valid `min_fraction` literal"
+    )]
     pub fn min_fraction(&self) -> f64 {
         f64::from_str(self.get_str("min_fraction").unwrap()).unwrap()
     }
@@ -458,6 +462,10 @@ impl BinaryMixKind {
     /// assert_eq!(BinaryMixKind::MPG.max_fraction(), 0.6);
     /// ```
     #[must_use]
+    #[expect(
+        clippy::missing_panics_doc,
+        reason = "all `BinaryMixKind` variants define a valid `max_fraction` literal"
+    )]
     pub fn max_fraction(&self) -> f64 {
         f64::from_str(self.get_str("max_fraction").unwrap()).unwrap()
     }

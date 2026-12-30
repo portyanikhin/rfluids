@@ -50,6 +50,10 @@ use crate::{io::SubstanceParam, native::CoolProp};
 )]
 #[cfg_attr(test, derive(strum_macros::EnumIter))]
 #[non_exhaustive]
+#[expect(
+    non_camel_case_types,
+    reason = "preserves canonical chemical prefixes like `cis2Butene`, `nButane`, `oXylene`"
+)]
 pub enum Pure {
     /// Acetone.
     ///

@@ -63,6 +63,10 @@ macro_rules! declare_config {
                 Ok(())
             }
 
+            #[expect(
+                clippy::float_cmp,
+                reason = "exact comparison detects any changed `f64` configuration option"
+            )]
             fn apply(&mut self, new: Self, force: bool) -> Result<(), crate::config::ConfigError> {
                 new.validate()?;
                 $(

@@ -66,12 +66,10 @@ pub enum SubstanceParam {
     Cas,
 
     /// International Chemical Identifier (InChI).
-    #[allow(clippy::doc_markdown)]
     #[strum(to_string = "InChI", serialize = "INCHI_STRING")]
     Inchi,
 
     /// Hashed version of the International Chemical Identifier (InChIKey).
-    #[allow(clippy::doc_markdown)]
     #[strum(to_string = "InChIKey", serialize = "INCHI_Key")]
     InchiKey,
 
