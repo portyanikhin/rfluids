@@ -2,7 +2,9 @@ use std::fmt::Display;
 
 use crate::{
     config::ConfigError,
-    fluid::{FluidBuildError, FluidOutputError, FluidPhaseError, FluidStateError},
+    fluid::{
+        FluidBuildError, FluidOutputError, FluidPhaseError, FluidStateError, FluidUpdateOutputError,
+    },
     humid_air::{HumidAirOutputError, HumidAirStateError},
     io::{AltitudeError, FluidInputPairError},
     native::CoolPropError,
@@ -70,6 +72,11 @@ pub enum Error {
     /// Error during calculation of the [`Fluid`](crate::fluid::Fluid) output parameter value.
     #[error(transparent)]
     FluidOutput(#[from] FluidOutputError),
+
+    /// Error during [`Fluid::update_with_output`](crate::fluid::Fluid::update_with_output)
+    /// or [`Fluid::update_with_outputs`](crate::fluid::Fluid::update_with_outputs).
+    #[error(transparent)]
+    FluidUpdateOutput(#[from] FluidUpdateOutputError),
 
     /// Error during [`HumidAirInput::altitude`](crate::io::HumidAirInput::altitude).
     #[error(transparent)]

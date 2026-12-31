@@ -1,8 +1,10 @@
 // cSpell:disable
 
 use super::{
-    Fluid, FluidOutputError, FluidPhaseError, FluidStateError, OutputResult, StateResult,
+    Fluid, FluidOutputError, FluidPhaseError, FluidStateError, FluidUpdateOutputError,
+    OutputResult, StateResult,
     common::{cached_output, guard},
+    request::FluidUpdateRequest,
 };
 use crate::{
     io::{FluidInput, FluidParam, Phase},
@@ -674,26 +676,210 @@ impl Fluid {
     /// # See Also
     ///
     /// - [`Fluid::in_state`](crate::fluid::Fluid::in_state)
-    #[expect(
-        clippy::missing_panics_doc,
-        reason = "typestate invariant guarantees previous state and phase are valid for rollback"
-    )]
     pub fn update(&mut self, input1: FluidInput, input2: FluidInput) -> StateResult<&mut Self> {
+        let previous_request = self.update_request;
+        let current_phase = self.specified_phase;
         if let Err(err) = self.inner_update(input1, input2) {
-            if let FluidStateError::UpdateFailed(_) = err {
-                let prev = self.update_request.unwrap();
-                let current_phase = self.specified_phase;
-                if current_phase != prev.phase {
-                    self.inner_specify_phase(prev.phase).unwrap();
-                }
-                self.backend_mut().update(prev.input_pair, prev.value1, prev.value2).unwrap();
-                if current_phase != prev.phase {
-                    self.inner_specify_phase(current_phase).unwrap();
-                }
-            }
+            self.rollback_update_failure(&err, previous_request, current_phase);
             return Err(err);
         }
         Ok(self)
+    }
+
+    /// Updates the thermodynamic state in place and returns one property value.
+    ///
+    /// This is a fused update-and-query operation. It performs the state update and output
+    /// calculation in a single native `CoolProp` call, avoiding the overhead of a separate
+    /// property lookup.
+    ///
+    /// The returned value is the raw `CoolProp` output for the requested parameter, matching
+    /// [`AbstractState::keyed_output`](crate::native::AbstractState::keyed_output). Domain guards
+    /// applied by individual property getters (for example positivity checks) are not applied.
+    ///
+    /// If the state update fails, the previous state,
+    /// [specified phase](Fluid::specified_phase) hint, and cached outputs remain unchanged.
+    /// If the update succeeds but the output calculation fails, the state remains updated.
+    ///
+    /// # Arguments
+    ///
+    /// - `input1` -- first input property
+    /// - `input2` -- second input property
+    /// - `output` -- output property to calculate for the new state
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`FluidUpdateOutputError`] for invalid/unsupported inputs, invalid state,
+    /// or failed output calculation.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use rfluids::prelude::*;
+    ///
+    /// let mut water = Fluid::from(Pure::Water)
+    ///     .in_state(FluidInput::pressure(101_325.0), FluidInput::temperature(293.15))?;
+    /// let density = water.update_with_output(
+    ///     FluidInput::pressure(202_650.0),
+    ///     FluidInput::temperature(313.15),
+    ///     FluidParam::DMass,
+    /// )?;
+    /// assert!(density > 990.0);
+    /// # Ok::<(), rfluids::Error>(())
+    /// ```
+    pub fn update_with_output(
+        &mut self,
+        input1: FluidInput,
+        input2: FluidInput,
+        output: FluidParam,
+    ) -> Result<f64, FluidUpdateOutputError> {
+        let [value] = self.update_with_outputs(input1, input2, [output])?;
+        Ok(value)
+    }
+
+    /// Updates the thermodynamic state in place and returns several property values.
+    ///
+    /// Up to five requested outputs are computed together with the state update in a single
+    /// native `CoolProp` call. For more than five outputs, the state is updated once and the
+    /// remaining outputs are queried from the updated state. Values are returned in the same
+    /// order as `outputs`.
+    ///
+    /// Returned values are raw `CoolProp` outputs for the requested parameters, matching
+    /// [`AbstractState::keyed_output`](crate::native::AbstractState::keyed_output). Domain guards
+    /// applied by individual property getters (for example positivity checks) are not applied.
+    ///
+    /// If the state update fails, the previous state,
+    /// [specified phase](Fluid::specified_phase) hint, and cached outputs remain unchanged.
+    /// If the update succeeds but an output calculation fails, the state and any successfully
+    /// calculated outputs remain updated.
+    ///
+    /// # Arguments
+    ///
+    /// - `input1` -- first input property
+    /// - `input2` -- second input property
+    /// - `outputs` -- output properties to calculate for the new state
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`FluidUpdateOutputError`] for invalid/unsupported inputs, invalid state,
+    /// or failed output calculation.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use rfluids::prelude::*;
+    ///
+    /// let mut water = Fluid::from(Pure::Water)
+    ///     .in_state(FluidInput::pressure(101_325.0), FluidInput::temperature(293.15))?;
+    /// let [density, specific_heat] = water.update_with_outputs(
+    ///     FluidInput::pressure(101_325.0),
+    ///     FluidInput::temperature(293.15),
+    ///     [FluidParam::DMass, FluidParam::CpMass],
+    /// )?;
+    /// assert!(density > 990.0);
+    /// assert!(specific_heat > 4_000.0);
+    /// # Ok::<(), rfluids::Error>(())
+    /// ```
+    pub fn update_with_outputs<const N: usize>(
+        &mut self,
+        input1: FluidInput,
+        input2: FluidInput,
+        outputs: [FluidParam; N],
+    ) -> Result<[f64; N], FluidUpdateOutputError> {
+        if N == 0
+            || N > 5
+            || outputs.iter().all(|key| *key == input1.key() || *key == input2.key())
+        {
+            self.update(input1, input2)?;
+            let mut values = [0.0; N];
+            for (index, key) in outputs.into_iter().enumerate() {
+                values[index] = if key == input1.key() {
+                    input1.value()
+                } else if key == input2.key() {
+                    input2.value()
+                } else {
+                    self.output(key)?
+                };
+            }
+            return Ok(values);
+        }
+        let request = FluidUpdateRequest::try_new(input1, input2, self.specified_phase)?;
+        let previous_request = self.update_request;
+        let current_phase = self.specified_phase;
+        let native = if N == 1 {
+            self.backend_mut()
+                .update_and_keyed_output(
+                    request.input_pair,
+                    request.value1,
+                    request.value2,
+                    outputs[0],
+                )
+                .map(|value| {
+                    let mut values = [0.0; N];
+                    values[0] = value;
+                    values
+                })
+        } else {
+            self.backend_mut().update_and_keyed_outputs(
+                request.input_pair,
+                request.value1,
+                request.value2,
+                outputs,
+            )
+        };
+        if let Ok(mut values) = native {
+            self.outputs.clear();
+            self.outputs.insert(input1.key(), Ok(input1.value()));
+            self.outputs.insert(input2.key(), Ok(input2.value()));
+            for (index, key) in outputs.into_iter().enumerate() {
+                let value = if key == input1.key() {
+                    input1.value()
+                } else if key == input2.key() {
+                    input2.value()
+                } else {
+                    values[index]
+                };
+                values[index] = value;
+                self.outputs.insert(key, Ok(value));
+            }
+            self.update_request = Some(request);
+            Ok(values)
+        } else {
+            if let Some(prev) = previous_request {
+                self.restore_previous_state(prev, current_phase);
+            }
+            if let Err(err) = self.inner_update(input1, input2) {
+                self.rollback_update_failure(&err, previous_request, current_phase);
+                return Err(err.into());
+            }
+            let mut values = [0.0; N];
+            for (index, key) in outputs.into_iter().enumerate() {
+                values[index] = self.output(key)?;
+            }
+            Ok(values)
+        }
+    }
+
+    fn rollback_update_failure(
+        &mut self,
+        err: &FluidStateError,
+        previous_request: Option<FluidUpdateRequest>,
+        current_phase: Phase,
+    ) {
+        if let FluidStateError::UpdateFailed(_) = err {
+            if let Some(prev) = previous_request {
+                self.restore_previous_state(prev, current_phase);
+            }
+        }
+    }
+
+    fn restore_previous_state(&mut self, prev: FluidUpdateRequest, current_phase: Phase) {
+        if current_phase != prev.phase {
+            self.inner_specify_phase(prev.phase).unwrap();
+        }
+        self.backend_mut().update(prev.input_pair, prev.value1, prev.value2).unwrap();
+        if current_phase != prev.phase {
+            self.inner_specify_phase(current_phase).unwrap();
+        }
     }
 
     /// Returns a new instance in the specified thermodynamic state.
@@ -1212,7 +1398,7 @@ mod tests {
         // Given
         let Context { water, .. } = ctx;
         let mut sut = ctx.sut(water);
-        sut.outputs.get_mut().insert(FluidParam::Phase, Ok(invalid));
+        sut.outputs.insert(FluidParam::Phase, Ok(invalid));
 
         // When
         let res = sut.phase();
@@ -1226,7 +1412,7 @@ mod tests {
         // Given
         let Context { water, .. } = ctx;
         let mut sut = ctx.sut(water);
-        sut.outputs.get_mut().insert(
+        sut.outputs.insert(
             FluidParam::Phase,
             Err(FluidOutputError::CalculationFailed(
                 FluidParam::Phase,
@@ -1622,6 +1808,163 @@ mod tests {
         assert_eq!(sut.update_request, expected_request);
         assert_eq!(sut.outputs, expected_outputs);
         assert_relative_eq!(sut.density().unwrap(), expected_density);
+    }
+
+    #[rstest]
+    fn update_with_output(ctx: Context) {
+        // Given
+        let Context { water, .. } = ctx;
+        let new_pressure = FluidInput::pressure(202_650.0);
+        let new_temperature = FluidInput::temperature(313.15);
+        let mut reference = ctx.sut(water);
+        reference.update(new_pressure, new_temperature).unwrap();
+        let expected = reference.pressure().unwrap();
+        let mut sut = ctx.sut(water);
+
+        // When
+        let res = sut.update_with_output(new_pressure, new_temperature, FluidParam::P).unwrap();
+
+        // Then
+        assert_relative_eq!(res, expected);
+        assert_relative_eq!(res, 202_650.0);
+        assert_relative_eq!(sut.pressure().unwrap(), res);
+        assert!(sut.outputs.contains_key(&FluidParam::P));
+    }
+
+    #[rstest]
+    fn update_with_outputs(ctx: Context) {
+        // Given
+        let Context { pressure, water, .. } = ctx;
+        let new_temperature = FluidInput::temperature(313.15);
+        let mut reference = ctx.sut(water);
+        reference.update(pressure, new_temperature).unwrap();
+        let expected_density = reference.density().unwrap();
+        let expected_specific_heat = reference.specific_heat().unwrap();
+        let mut sut = ctx.sut(water);
+
+        // When
+        let [density, specific_heat] = sut
+            .update_with_outputs(pressure, new_temperature, [FluidParam::DMass, FluidParam::CpMass])
+            .unwrap();
+
+        // Then
+        assert_relative_eq!(density, expected_density);
+        assert_relative_eq!(specific_heat, expected_specific_heat);
+        assert_relative_eq!(sut.density().unwrap(), density);
+        assert_relative_eq!(sut.specific_heat().unwrap(), specific_heat);
+        assert!(sut.outputs.contains_key(&FluidParam::DMass));
+        assert!(sut.outputs.contains_key(&FluidParam::CpMass));
+    }
+
+    #[rstest]
+    fn update_with_outputs_empty_and_more_than_five(ctx: Context) {
+        // Given
+        let Context { pressure, water, .. } = ctx;
+        let new_temperature = FluidInput::temperature(313.15);
+        let mut reference = ctx.sut(water);
+        reference.update(pressure, new_temperature).unwrap();
+        let expected_density = reference.density().unwrap();
+        let expected_specific_heat = reference.specific_heat().unwrap();
+        let expected_enthalpy = reference.enthalpy().unwrap();
+        let expected_entropy = reference.entropy().unwrap();
+        let expected_pressure = reference.pressure().unwrap();
+        let expected_temperature = reference.temperature().unwrap();
+        let mut sut = ctx.sut(water);
+
+        // When
+        let empty = sut.update_with_outputs::<0>(pressure, new_temperature, []).unwrap();
+        let values = sut
+            .update_with_outputs(
+                pressure,
+                new_temperature,
+                [
+                    FluidParam::DMass,
+                    FluidParam::CpMass,
+                    FluidParam::P,
+                    FluidParam::HMass,
+                    FluidParam::SMass,
+                    FluidParam::T,
+                ],
+            )
+            .unwrap();
+
+        // Then
+        assert!(empty.is_empty());
+        assert_relative_eq!(values[0], expected_density);
+        assert_relative_eq!(values[1], expected_specific_heat);
+        assert_relative_eq!(values[2], expected_pressure);
+        assert_relative_eq!(values[3], expected_enthalpy);
+        assert_relative_eq!(values[4], expected_entropy);
+        assert_relative_eq!(values[5], expected_temperature);
+    }
+
+    #[rstest]
+    fn update_with_output_invalid_input_pair(ctx: Context) {
+        // Given
+        let Context { pressure, water, .. } = ctx;
+        let mut sut = ctx.sut(water);
+
+        // When
+        let res = sut.update_with_output(pressure, pressure, FluidParam::P).unwrap_err();
+
+        // Then
+        assert_eq!(
+            res,
+            FluidUpdateOutputError::State(FluidStateError::InvalidInputPair(
+                pressure.key(),
+                pressure.key()
+            ))
+        );
+    }
+
+    #[rstest]
+    fn update_with_output_invalid_state_previous_state(ctx: Context) {
+        // Given
+        let Context { temperature, water, .. } = ctx;
+        let mut sut = ctx.sut(water);
+        let expected_enthalpy = sut.enthalpy().unwrap();
+        let expected_request = sut.update_request;
+        let expected_outputs = sut.outputs.clone();
+
+        // When
+        let res = sut
+            .update_with_output(FluidInput::pressure(-1.0), temperature, FluidParam::P)
+            .unwrap_err();
+
+        // Then
+        assert!(matches!(res, FluidUpdateOutputError::State(FluidStateError::UpdateFailed(_))));
+        assert_eq!(sut.update_request, expected_request);
+        assert_eq!(sut.outputs, expected_outputs);
+        assert_relative_eq!(sut.enthalpy().unwrap(), expected_enthalpy);
+        assert_eq!(sut.phase(), Phase::Liquid);
+    }
+
+    #[rstest]
+    fn update_with_output_unavailable_output(ctx: Context) {
+        // Given
+        let Context { pressure, temperature, water, .. } = ctx;
+        let new_temperature = FluidInput::temperature(313.15);
+        let mut sut = Fluid::builder()
+            .substance(water)
+            .backend(BaseBackend::If97)
+            .build()
+            .unwrap()
+            .in_state(pressure, temperature)
+            .unwrap();
+
+        // When
+        let res = sut.update_with_output(pressure, new_temperature, FluidParam::Delta).unwrap_err();
+
+        // Then
+        assert_eq!(
+            res,
+            FluidUpdateOutputError::Output(FluidOutputError::CalculationFailed(
+                FluidParam::Delta,
+                CoolPropError::NonFiniteKeyedOutput { key: u8::from(FluidParam::Delta) }
+            ))
+        );
+        assert_relative_eq!(sut.pressure().unwrap(), pressure.value());
+        assert_relative_eq!(sut.temperature().unwrap(), new_temperature.value());
     }
 
     #[rstest]

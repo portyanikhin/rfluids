@@ -32,7 +32,7 @@ use backend::Backend;
 use request::FluidUpdateRequest;
 
 use crate::{
-    cache::OutputCache,
+    cache::DenseOutputCache,
     io::{FluidParam, FluidTrivialParam, Phase},
     native::{AbstractState, CoolPropError},
     state_variant::{Defined, StateVariant, Undefined},
@@ -89,8 +89,8 @@ pub struct Fluid<S: StateVariant = Defined> {
     substance: Substance,
     specified_phase: Phase,
     update_request: Option<FluidUpdateRequest>,
-    outputs: OutputCache<FluidParam, OutputResult<f64>>,
-    trivial_outputs: OutputCache<FluidTrivialParam, OutputResult<f64>>,
+    outputs: DenseOutputCache<FluidParam, FluidOutputError>,
+    trivial_outputs: DenseOutputCache<FluidTrivialParam, FluidOutputError>,
     state: PhantomData<S>,
 }
 
@@ -327,6 +327,19 @@ pub enum FluidStateError {
     /// Failed to update the fluid state due to unsupported inputs or invalid state.
     #[error("failed to update the fluid state: {0}")]
     UpdateFailed(#[from] CoolPropError),
+}
+
+/// Error during [`Fluid::update_with_output`] or [`Fluid::update_with_outputs`].
+#[derive(Clone, Debug, Eq, PartialEq, thiserror::Error)]
+#[non_exhaustive]
+pub enum FluidUpdateOutputError {
+    /// Failed to update the fluid state.
+    #[error(transparent)]
+    State(#[from] FluidStateError),
+
+    /// Failed to calculate the output parameter value.
+    #[error(transparent)]
+    Output(#[from] FluidOutputError),
 }
 
 /// Error during calculation of the [`Fluid`] output parameter value.

@@ -16,7 +16,7 @@ use std::marker::PhantomData;
 use request::HumidAirUpdateRequest;
 
 use crate::{
-    cache::OutputCache,
+    cache::DenseOutputCache,
     io::HumidAirParam,
     native::CoolPropError,
     state_variant::{Defined, StateVariant},
@@ -69,7 +69,7 @@ pub type OutputResult<T> = Result<T, HumidAirOutputError>;
 #[derive(Debug)]
 pub struct HumidAir<S: StateVariant = Defined> {
     update_request: Option<HumidAirUpdateRequest>,
-    outputs: OutputCache<HumidAirParam, OutputResult<f64>>,
+    outputs: DenseOutputCache<HumidAirParam, HumidAirOutputError>,
     state: PhantomData<S>,
 }
 
