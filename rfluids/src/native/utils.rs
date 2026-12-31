@@ -164,8 +164,9 @@ fn get_global_param(param: &str) -> Option<String> {
     let param = param.trim();
     let is_pending_error = param == "errstring";
     let capacity = match param {
-        "version" | "gitrevision" | "HOME" | "REFPROP_version" => 100,
+        "version" | "gitrevision" | "REFPROP_version" => 100,
         "errstring" | "warnstring" => 500,
+        "HOME" => 4_096,
         _ => 30_000,
     };
     let param = CString::new(param).ok()?;
@@ -370,6 +371,37 @@ mod tests {
 
         // Then
         assert!(res.is_none());
+    }
+
+    #[test]
+    fn get_global_param_long_home() {
+        use std::{env, process::Command};
+
+        const ENV_CHILD_MARKER: &str = "RFLUIDS_LONG_HOME_CHILD";
+        let expected = format!("/tmp/{}", "a".repeat(150));
+
+        if env::var_os(ENV_CHILD_MARKER).is_none() {
+            let exe = env::current_exe().unwrap();
+            let output = Command::new(exe)
+                .args([
+                    "--exact",
+                    "native::utils::tests::get_global_param_long_home",
+                    "--nocapture",
+                ])
+                .env("HOME", &expected)
+                .env("USERPROFILE", &expected)
+                .env(ENV_CHILD_MARKER, "1")
+                .output()
+                .unwrap();
+            assert!(output.status.success());
+            return;
+        }
+
+        // When
+        let res = CoolProp::get_global_param(HomePath);
+
+        // Then
+        assert_eq!(res.as_deref(), Some(expected.as_str()));
     }
 
     #[rstest]
