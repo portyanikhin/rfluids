@@ -949,4 +949,27 @@ mod tests {
         assert_eq!(json["vtpr_unifac_path"], "path/to/unifac");
         assert_eq!(res, sut);
     }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde_binary() {
+        // Given
+        let sut = Config::builder()
+            .debug_level(3)
+            .enable_superancillaries(false)
+            .dont_check_prop_limits(true)
+            .phase_envelope_start_pressure_pa(250.0)
+            .max_table_dir_size_in_gb(4.5)
+            .float_punctuation(',')
+            .list_punctuation(';')
+            .alt_tables_path("path/to/tables")
+            .build();
+
+        // When
+        let bytes = postcard::to_allocvec(&sut).unwrap();
+        let res: Config = postcard::from_bytes(&bytes).unwrap();
+
+        // Then
+        assert_eq!(res, sut);
+    }
 }
