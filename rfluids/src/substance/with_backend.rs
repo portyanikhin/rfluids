@@ -5,6 +5,17 @@ use crate::fluid::backend::Backend;
 
 /// Substance with specified `CoolProp` backend.
 ///
+/// # [`serde`](https://crates.io/crates/serde) Support
+///
+/// Enable the `serde` feature to serialize and deserialize `SubstanceWithBackend`.
+///
+/// Serializes as a struct with `substance` and `backend` fields (sequence/binary formats are
+/// also supported):
+///
+/// ```json
+/// {"substance": {"pure": "Water"}, "backend": "IF97"}
+/// ```
+///
 /// # See Also
 ///
 /// - [`Substance`]

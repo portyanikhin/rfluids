@@ -517,6 +517,18 @@ impl BinaryMixKind {
 /// assert_eq!(mix.fraction(), 0.4);
 /// # Ok::<(), rfluids::Error>(())
 /// ```
+///
+/// # [`serde`](https://crates.io/crates/serde) Support
+///
+/// Enable the `serde` feature to serialize and deserialize `BinaryMix`.
+///
+/// Serializes as a struct with `kind` and `fraction` fields (sequence/binary formats are also
+/// supported), and validates `fraction` via [`BinaryMixKind::with_fraction`] during
+/// deserialization:
+///
+/// ```json
+/// {"kind": "MPG", "fraction": 0.4}
+/// ```
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BinaryMix {
     kind: BinaryMixKind,

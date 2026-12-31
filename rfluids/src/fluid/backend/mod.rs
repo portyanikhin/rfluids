@@ -87,6 +87,13 @@ use crate::ParseError;
 /// assert_eq!(Backend::from_str("HEOS"), Ok(BaseBackend::Heos.into()));
 /// assert_eq!(Backend::try_from("ttse&heos"), Ok(BaseBackend::Heos.with(TabularMethod::Ttse)));
 /// ```
+///
+/// # [`serde`](https://crates.io/crates/serde) Support
+///
+/// Enable the `serde` feature to serialize and deserialize `Backend`.
+///
+/// Serializes as a `CoolProp` backend name string (e.g., `"HEOS"` or `"TTSE&HEOS"`) and parses
+/// case-insensitively via [`FromStr`] during deserialization.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum Backend {
     /// Base backend.

@@ -59,6 +59,23 @@ use crate::fluid::backend::{Backend, DefaultBackend};
 ///
 /// `Substance` enum provides [`From`] implementations for each of its variants,
 /// allowing for easy conversion from specific substance types to the `Substance` enum.
+///
+/// # [`serde`](https://crates.io/crates/serde) Support
+///
+/// Enable the `serde` feature to serialize and deserialize `Substance`.
+///
+/// In self-describing formats (such as JSON, TOML, or YAML), `Substance` uses an externally
+/// tagged `snake_case` enum representation:
+///
+/// ```json
+/// {"pure": "Water"}
+/// {"incomp_pure": "Water"}
+/// {"predefined_mix": "R444A.mix"}
+/// {"binary_mix": {"kind": "MPG", "fraction": 0.4}}
+/// {"custom_mix": {"kind": "mass_based", "components": {"Water": 0.6, "Ethanol": 0.4}}}
+/// ```
+///
+/// Binary (non-self-describing) formats are also supported using variant indices `0..=4`.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Substance {
     /// Pure or pseudo-pure substance.

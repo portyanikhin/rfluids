@@ -71,6 +71,19 @@ pub enum CustomMixKind {
 /// # Ok::<(), rfluids::Error>(())
 /// ```
 ///
+/// # [`serde`](https://crates.io/crates/serde) Support
+///
+/// Enable the `serde` feature to serialize and deserialize `CustomMix`.
+///
+/// Serializes as a struct with `kind` and `components` fields (sequence/binary formats are also
+/// supported). Component entries are serialized in deterministic order (descending fraction,
+/// then alphabetical name). Deserialization validates all mixture invariants, including
+/// rejecting duplicate component aliases:
+///
+/// ```json
+/// {"kind": "mole_based", "components": {"Water": 0.8, "Ethanol": 0.2}}
+/// ```
+///
 /// # See Also
 ///
 /// - [Custom Mixtures](https://coolprop.org/fluid_properties/Mixtures.html)

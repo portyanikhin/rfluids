@@ -23,6 +23,14 @@ use super::FluidParam;
 /// );
 /// assert_eq!(FluidInputPair::try_from((FluidParam::T, FluidParam::P)), Ok(FluidInputPair::PT));
 /// ```
+///
+/// # [`serde`](https://crates.io/crates/serde) Support
+///
+/// Enable the `serde` feature to serialize and deserialize `FluidInputPair`.
+///
+/// Serializes as a two-element sequence of [`FluidParam`] strings (e.g., `["P", "T"]`).
+/// Deserialization accepts either parameter order and validates the pair via
+/// [`FluidInputPair::try_from`].
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 #[non_exhaustive]
 pub enum FluidInputPair {
