@@ -42,6 +42,13 @@ impl<'de> Deserialize<'de> for FieldKey<'de> {
             {
                 Ok(FieldKey(Cow::Owned(value.to_owned())))
             }
+
+            fn visit_string<E>(self, value: String) -> Result<Self::Value, E>
+            where
+                E: de::Error,
+            {
+                Ok(FieldKey(Cow::Owned(value)))
+            }
         }
 
         deserializer.deserialize_identifier(FieldKeyVisitor)
@@ -122,6 +129,16 @@ mod tests {
     fn field_key_owned() {
         // When
         let res: FieldKey<'_> = serde_json::from_str(r#""\u006bind""#).unwrap();
+
+        // Then
+        assert!(matches!(res.0, Cow::Owned(_)));
+        assert_eq!(res.as_str(), "kind");
+    }
+
+    #[test]
+    fn field_key_from_value() {
+        // When
+        let res = FieldKey::deserialize(serde_json::json!("kind")).unwrap();
 
         // Then
         assert!(matches!(res.0, Cow::Owned(_)));
