@@ -1,8 +1,8 @@
 use super::{HumidAirOutputError, OutputResult, request::HumidAirUpdateRequest};
-use crate::{cache::OutputCache, io::HumidAirParam, native::CoolProp};
+use crate::{cache::DenseOutputCache, io::HumidAirParam, native::CoolProp};
 
 pub(crate) fn cached_output(
-    cache: &OutputCache<HumidAirParam, OutputResult<f64>>,
+    cache: &DenseOutputCache<HumidAirParam, HumidAirOutputError>,
     key: HumidAirParam,
     request: HumidAirUpdateRequest,
 ) -> OutputResult<f64> {

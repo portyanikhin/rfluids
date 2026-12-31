@@ -37,6 +37,7 @@
     parse_err_ty = crate::ParseError,
     parse_err_fn = crate::ParseError::new::<Self>
 )]
+#[repr(u8)]
 #[non_exhaustive]
 pub enum HumidAirParam {
     /// Wet-bulb temperature **\[K\]**.

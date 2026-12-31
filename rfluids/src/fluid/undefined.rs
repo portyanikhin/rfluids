@@ -2,7 +2,7 @@ use std::{marker::PhantomData, sync::Mutex};
 
 use super::{Fluid, FluidBuildError, FluidPhaseError, StateResult, backend::Backend};
 use crate::{
-    cache::OutputCache,
+    cache::DenseOutputCache,
     io::{FluidInput, Phase},
     native::AbstractState,
     state_variant::Undefined,
@@ -76,8 +76,8 @@ impl Fluid<Undefined> {
             substance: request.substance,
             specified_phase: Phase::NotImposed,
             update_request: None,
-            outputs: OutputCache::new(),
-            trivial_outputs: OutputCache::new(),
+            outputs: DenseOutputCache::new(),
+            trivial_outputs: DenseOutputCache::new(),
             state: PhantomData,
         })
     }
@@ -356,7 +356,7 @@ mod tests {
         // Given
         let Context { water, .. } = ctx;
         let mut sut = ctx.sut(water);
-        sut.trivial_outputs.get_mut().insert(FluidTrivialParam::DipoleMoment, Ok(cached));
+        sut.trivial_outputs.insert(FluidTrivialParam::DipoleMoment, Ok(cached));
 
         // When
         let res = sut.dipole_moment();

@@ -216,6 +216,166 @@ impl AbstractState {
         err_buffer.into_result()
     }
 
+    /// Update the state of the fluid and return one output parameter value **\[SI units\]**
+    /// in a single native call.
+    ///
+    /// This is faster than calling [`update`](Self::update) followed by
+    /// [`keyed_output`](Self::keyed_output), because it avoids a second FFI transition.
+    ///
+    /// # Arguments
+    ///
+    /// - `input_pair_key` -- input pair key _(raw [`u8`] or
+    ///   [`FluidInputPair`](crate::io::FluidInputPair))_
+    /// - `input1` -- value of the first input property **\[SI units\]**
+    /// - `input2` -- value of the second input property **\[SI units\]**
+    /// - `key` -- output parameter key _(raw [`u8`], [`FluidParam`](crate::io::FluidParam) or
+    ///   [`FluidTrivialParam`](crate::io::FluidTrivialParam))_
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`CoolPropError`] for invalid inputs or if the output is not finite.
+    pub fn update_and_keyed_output(
+        &mut self,
+        input_pair_key: impl Into<u8>,
+        input1: f64,
+        input2: f64,
+        key: impl Into<u8>,
+    ) -> Result<f64> {
+        check_finite("input1", input1)?;
+        check_finite("input2", input2)?;
+        let input_pair = input_pair_key.into();
+        let key = key.into();
+        let value1 = [input1];
+        let value2 = [input2];
+        let mut out = [f64::NAN];
+        let mut err_buffer = ErrorBuffer::default();
+        let (err_code, err_message, err_buffer_capacity) = err_buffer.as_mut_parts();
+        self.with_coolprop(|coolprop| unsafe {
+            coolprop.AbstractState_update_and_1_out(
+                self.handle,
+                c_long::from(input_pair),
+                value1.as_ptr(),
+                value2.as_ptr(),
+                1,
+                c_long::from(key),
+                out.as_mut_ptr(),
+                err_code,
+                err_message,
+                err_buffer_capacity,
+            );
+        });
+        err_buffer.into_result()?;
+        if out[0].is_finite() {
+            return Ok(out[0]);
+        }
+        // CoolProp swallows per-element update/output exceptions in the batch APIs and leaves
+        // the output slot unchanged. Re-run separately on failure to report the exact error.
+        self.update(input_pair, input1, input2)?;
+        let value = self.keyed_output(key)?;
+        if !value.is_finite() {
+            return Err(CoolPropError::NonFiniteKeyedOutput { key });
+        }
+        Ok(value)
+    }
+
+    /// Update the state of the fluid and return up to five output parameter values
+    /// **\[SI units\]** in a single native call.
+    ///
+    /// This avoids repeated FFI transitions and repeated state updates when several outputs
+    /// are needed for the same state. For more than five outputs, the update is performed once
+    /// and the remaining outputs are queried via [`keyed_output`](Self::keyed_output).
+    ///
+    /// # Arguments
+    ///
+    /// - `input_pair_key` -- input pair key _(raw [`u8`] or
+    ///   [`FluidInputPair`](crate::io::FluidInputPair))_
+    /// - `input1` -- value of the first input property **\[SI units\]**
+    /// - `input2` -- value of the second input property **\[SI units\]**
+    /// - `keys` -- output parameter keys _(raw [`u8`], [`FluidParam`](crate::io::FluidParam) or
+    ///   [`FluidTrivialParam`](crate::io::FluidTrivialParam))_
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`CoolPropError`] for invalid inputs or if any output is not finite.
+    pub fn update_and_keyed_outputs<const N: usize, K: Into<u8>>(
+        &mut self,
+        input_pair_key: impl Into<u8>,
+        input1: f64,
+        input2: f64,
+        keys: [K; N],
+    ) -> Result<[f64; N]> {
+        if N == 0 {
+            self.update(input_pair_key, input1, input2)?;
+            return Ok([0.0; N]);
+        }
+        let keys = keys.map(Into::into);
+        if N == 1 {
+            let value = self.update_and_keyed_output(input_pair_key, input1, input2, keys[0])?;
+            let mut result = [0.0; N];
+            result[0] = value;
+            return Ok(result);
+        }
+        check_finite("input1", input1)?;
+        check_finite("input2", input2)?;
+        if N > 5 {
+            self.update(input_pair_key, input1, input2)?;
+            let mut result = [0.0; N];
+            for (index, key) in keys.into_iter().enumerate() {
+                result[index] = self.keyed_output(key)?;
+            }
+            return Ok(result);
+        }
+        let input_pair = input_pair_key.into();
+        let value1 = [input1];
+        let value2 = [input2];
+        let mut outputs = [0 as c_long; 5];
+        for (native, key) in outputs.iter_mut().zip(keys) {
+            *native = c_long::from(key);
+        }
+        for index in N..5 {
+            outputs[index] = outputs[0];
+        }
+        let mut out = [f64::NAN; 5];
+        let mut err_buffer = ErrorBuffer::default();
+        let (err_code, err_message, err_buffer_capacity) = err_buffer.as_mut_parts();
+        self.with_coolprop(|coolprop| unsafe {
+            coolprop.AbstractState_update_and_5_out(
+                self.handle,
+                c_long::from(input_pair),
+                value1.as_ptr(),
+                value2.as_ptr(),
+                1,
+                outputs.as_mut_ptr(),
+                &raw mut out[0],
+                &raw mut out[1],
+                &raw mut out[2],
+                &raw mut out[3],
+                &raw mut out[4],
+                err_code,
+                err_message,
+                err_buffer_capacity,
+            );
+        });
+        err_buffer.into_result()?;
+        if out[..N].iter().all(|value| value.is_finite()) {
+            let mut result = [0.0; N];
+            result.copy_from_slice(&out[..N]);
+            return Ok(result);
+        }
+        // CoolProp swallows per-element exceptions in the batch APIs and leaves output slots
+        // unchanged. Re-run separately on failure to report the exact error.
+        self.update(input_pair, input1, input2)?;
+        let mut result = [0.0; N];
+        for (index, key) in keys.into_iter().enumerate() {
+            let value = self.keyed_output(key)?;
+            if !value.is_finite() {
+                return Err(CoolPropError::NonFiniteKeyedOutput { key });
+            }
+            result[index] = value;
+        }
+        Ok(result)
+    }
+
     /// Returns an output parameter value **\[SI units\]**
     ///
     /// # Arguments
@@ -850,6 +1010,125 @@ mod tests {
 
         // Then
         assert_eq!(res, CoolPropError::NonFiniteInput { arg: "input2" });
+    }
+
+    #[test]
+    fn update_and_keyed_output_valid() {
+        // Given
+        let mut sut = AbstractState::new("HEOS", "Water").unwrap();
+
+        // When
+        let res = sut
+            .update_and_keyed_output(FluidInputPair::PT, 101_325.0, 293.15, FluidParam::DMass)
+            .unwrap();
+
+        // Then
+        assert_relative_eq!(res, 998.207_150_467_928_4);
+    }
+
+    #[test]
+    fn update_and_keyed_outputs_valid() {
+        // Given
+        let mut sut = AbstractState::new("HEOS", "Water").unwrap();
+
+        // When
+        let [density, specific_heat, pressure] = sut
+            .update_and_keyed_outputs(
+                FluidInputPair::PT,
+                101_325.0,
+                293.15,
+                [FluidParam::DMass, FluidParam::CpMass, FluidParam::P],
+            )
+            .unwrap();
+
+        // Then
+        assert_relative_eq!(density, 998.207_150_467_928_4);
+        assert_relative_eq!(specific_heat, 4_184.050_924_523_541);
+        assert_relative_eq!(pressure, 101_325.000_030_278_93);
+    }
+
+    #[test]
+    fn update_and_keyed_outputs_empty_and_more_than_five() {
+        // Given
+        let mut sut = AbstractState::new("HEOS", "Water").unwrap();
+
+        // When
+        let empty = sut
+            .update_and_keyed_outputs::<0, FluidParam>(FluidInputPair::PT, 101_325.0, 293.15, [])
+            .unwrap();
+        let six = sut
+            .update_and_keyed_outputs(
+                FluidInputPair::PT,
+                101_325.0,
+                293.15,
+                [
+                    FluidParam::DMass,
+                    FluidParam::CpMass,
+                    FluidParam::P,
+                    FluidParam::HMass,
+                    FluidParam::SMass,
+                    FluidParam::T,
+                ],
+            )
+            .unwrap();
+
+        // Then
+        assert!(empty.is_empty());
+        assert_relative_eq!(six[0], 998.207_150_467_928_4);
+        assert_relative_eq!(six[2], 101_325.000_030_278_93);
+        assert_relative_eq!(six[5], 293.15);
+    }
+
+    #[test]
+    fn update_and_keyed_output_non_finite_input() {
+        // Given
+        let mut sut = AbstractState::new("HEOS", "Water").unwrap();
+
+        // When
+        let res = sut
+            .update_and_keyed_output(FluidInputPair::PT, f64::NAN, 293.15, FluidParam::DMass)
+            .unwrap_err();
+
+        // Then
+        assert_eq!(res, CoolPropError::NonFiniteInput { arg: "input1" });
+    }
+
+    #[test]
+    fn update_and_keyed_output_non_finite_output() {
+        // Given
+        let mut sut = AbstractState::new("IF97", "Water").unwrap();
+
+        // When
+        let res = sut
+            .update_and_keyed_output(FluidInputPair::PT, 101_325.0, 293.15, FluidParam::Delta)
+            .unwrap_err();
+
+        // Then
+        assert_eq!(res, CoolPropError::NonFiniteKeyedOutput { key: u8::from(FluidParam::Delta) });
+    }
+
+    #[test]
+    fn update_and_keyed_output_invalid_state() {
+        // Given
+        let mut sut = AbstractState::new("HEOS", "Water").unwrap();
+
+        // When
+        let res = sut.update_and_keyed_output(FluidInputPair::PT, -1.0, 293.15, FluidParam::DMass);
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[test]
+    fn update_and_keyed_output_invalid_key() {
+        // Given
+        let mut sut = AbstractState::new("HEOS", "Water").unwrap();
+
+        // When
+        let res = sut.update_and_keyed_output(FluidInputPair::PT, 101_325.0, 293.15, 255);
+
+        // Then
+        assert!(res.is_err());
     }
 
     #[test]

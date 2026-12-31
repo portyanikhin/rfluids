@@ -5,19 +5,19 @@ use std::{
 
 use super::{FluidOutputError, OutputResult};
 use crate::{
-    cache::OutputCache,
+    cache::{DenseKey, DenseOutputCache},
     io::{FluidParam, FluidTrivialParam},
     native::{AbstractState, CoolPropError},
 };
 
 pub(crate) fn cached_output<K>(
-    cache: &OutputCache<K, OutputResult<f64>>,
+    cache: &DenseOutputCache<K, FluidOutputError>,
     backend: &Mutex<AbstractState>,
     key: K,
     f: impl FnOnce(CoolPropError) -> FluidOutputError,
 ) -> OutputResult<f64>
 where
-    K: Into<u8> + Eq + Hash + Copy,
+    K: DenseKey + Into<u8> + Eq + Hash,
 {
     cache.get_or_compute(key, || {
         backend.lock().unwrap_or_else(PoisonError::into_inner).keyed_output(key).map_err(f)
