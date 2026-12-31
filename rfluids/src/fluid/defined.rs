@@ -28,7 +28,7 @@ impl Fluid {
         self.output(FluidParam::AlphaR)
     }
 
-    /// Second virial coefficient **\[dimensionless\]**.
+    /// Second virial coefficient **\[m³/mol\]**.
     ///
     /// # Errors
     ///
@@ -55,7 +55,7 @@ impl Fluid {
         self.positive_output(FluidParam::Conductivity)
     }
 
-    /// Third virial coefficient **\[dimensionless\]**.
+    /// Third virial coefficient **\[m⁶/mol²\]**.
     ///
     /// # Errors
     ///
@@ -125,7 +125,7 @@ impl Fluid {
     }
 
     /// Derivative of second virial coefficient
-    /// with [`temperature`](crate::fluid::Fluid::temperature) **\[dimensionless\]**.
+    /// with [`temperature`](crate::fluid::Fluid::temperature) **\[m³/mol/K\]**.
     ///
     /// # Errors
     ///
@@ -135,7 +135,7 @@ impl Fluid {
     }
 
     /// Derivative of third virial coefficient with
-    /// [`temperature`](crate::fluid::Fluid::temperature) **\[dimensionless\]**.
+    /// [`temperature`](crate::fluid::Fluid::temperature) **\[m⁶/mol²/K\]**.
     ///
     /// # Errors
     ///

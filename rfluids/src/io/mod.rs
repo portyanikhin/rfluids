@@ -18,7 +18,8 @@
 //! - [`Phase`] -- phase state of the fluid
 //! - [`ConfigKey`] -- `CoolProp` configuration keys (e.g., `ENABLE_SUPERANCILLARIES`,
 //!   `CRITICAL_SPLINES_ENABLED`, etc.)
-//! - [`ConfigValue`] -- `CoolProp` configuration value (boolean, float, or string)
+//! - [`ConfigValue`] -- `CoolProp` configuration value (boolean, float, character, or optional
+//!   path)
 //! - [`GlobalParam`] -- global `CoolProp` parameters (e.g., version, home path, substance list,
 //!   etc.)
 //! - [`SubstanceParam`] -- substance-specific parameters (e.g., name, aliases, CAS number, chemical

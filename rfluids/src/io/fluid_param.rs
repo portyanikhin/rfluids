@@ -281,19 +281,19 @@ pub enum FluidParam {
     #[strum(to_string = "d3alpha0_ddelta3_consttau")]
     D3Alpha0DDelta3ConstTau = 68,
 
-    /// Second virial coefficient **\[dimensionless\]**.
+    /// Second virial coefficient **\[m³/mol\]**.
     #[strum(to_string = "Bvirial")]
     BVirial = 69,
 
-    /// Third virial coefficient **\[dimensionless\]**.
+    /// Third virial coefficient **\[m⁶/mol²\]**.
     #[strum(to_string = "Cvirial")]
     CVirial = 70,
 
-    /// Derivative of second virial coefficient with [`T`](FluidParam::T) **\[dimensionless\]**.
+    /// Derivative of second virial coefficient with [`T`](FluidParam::T) **\[m³/mol/K\]**.
     #[strum(to_string = "dBvirial_dT")]
     DBVirialDT = 71,
 
-    /// Derivative of third virial coefficient with [`T`](FluidParam::T) **\[dimensionless\]**.
+    /// Derivative of third virial coefficient with [`T`](FluidParam::T) **\[m⁶/mol²/K\]**.
     #[strum(to_string = "dCvirial_dT")]
     DCVirialDT = 72,
 
