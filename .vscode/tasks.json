@@ -70,7 +70,7 @@
       "type": "process",
       "group": "test",
       "command": "cargo",
-      "args": ["test"],
+      "args": ["test", "--features", "rfluids/serde"],
       "options": {
         "shell": {
           "executable": "sh",
@@ -90,6 +90,7 @@
         "llvm-cov",
         "--open",
         "--tests",
+        "--all-features",
         "--verbose",
         "--color",
         "always",
