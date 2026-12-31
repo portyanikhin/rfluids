@@ -13,11 +13,44 @@ use crate::{
 static MOLAR_MASSES: LazyLock<OutputCache<Pure, f64>> = LazyLock::new(OutputCache::new);
 
 /// [`CustomMix`] kind _(mole-based or mass-based)_.
-#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+///
+/// # Examples
+///
+/// Conversion between [`&str`](str):
+///
+/// ```
+/// use std::str::FromStr;
+///
+/// use rfluids::prelude::*;
+///
+/// assert_eq!(CustomMixKind::MoleBased.as_ref(), "mole_based");
+/// assert_eq!(CustomMixKind::MoleBased.to_string(), "mole_based");
+/// assert_eq!(CustomMixKind::from_str("mole_based"), Ok(CustomMixKind::MoleBased));
+/// assert_eq!(CustomMixKind::try_from("MassBased"), Ok(CustomMixKind::MassBased));
+/// ```
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    PartialEq,
+    strum_macros::AsRefStr,
+    strum_macros::Display,
+    strum_macros::EnumString,
+    strum_macros::IntoStaticStr,
+)]
+#[strum(
+    ascii_case_insensitive,
+    parse_err_ty = crate::ParseError,
+    parse_err_fn = crate::ParseError::new::<Self>
+)]
 pub enum CustomMixKind {
     /// Mole-based mixture _(with mole fractions)_.
+    #[strum(to_string = "mole_based", serialize = "MoleBased")]
     MoleBased,
     /// Mass-based mixture _(with mass fractions)_.
+    #[strum(to_string = "mass_based", serialize = "MassBased")]
     MassBased,
 }
 
@@ -258,51 +291,7 @@ impl Display for CustomMix {
 }
 
 #[cfg(feature = "serde")]
-impl serde::Serialize for CustomMixKind {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        let value = match self {
-            Self::MoleBased => "mole_based",
-            Self::MassBased => "mass_based",
-        };
-        serializer.serialize_str(value)
-    }
-}
-
-#[cfg(feature = "serde")]
-impl<'de> serde::Deserialize<'de> for CustomMixKind {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        use serde::de::{self, Visitor};
-
-        struct CustomMixKindVisitor;
-
-        impl Visitor<'_> for CustomMixKindVisitor {
-            type Value = CustomMixKind;
-
-            fn expecting(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
-                formatter.write_str("`mole_based` or `mass_based`")
-            }
-
-            fn visit_str<E>(self, value: &str) -> Result<Self::Value, E>
-            where
-                E: de::Error,
-            {
-                match value {
-                    "mole_based" => Ok(CustomMixKind::MoleBased),
-                    "mass_based" => Ok(CustomMixKind::MassBased),
-                    _ => Err(E::unknown_variant(value, &["mole_based", "mass_based"])),
-                }
-            }
-        }
-
-        deserializer.deserialize_str(CustomMixKindVisitor)
-    }
-}
+crate::serde::impl_serde_str!(CustomMixKind);
 
 #[cfg(feature = "serde")]
 impl serde::Serialize for CustomMix {
@@ -461,7 +450,7 @@ pub enum CustomMixError {
 
 #[cfg(test)]
 mod tests {
-    use std::{collections::VecDeque, sync::Barrier, thread};
+    use std::{collections::VecDeque, str::FromStr, sync::Barrier, thread};
 
     use approx::relative_eq;
     use rstest::*;
@@ -671,6 +660,50 @@ mod tests {
         }
     }
 
+    #[rstest]
+    #[case(CustomMixKind::MoleBased, "mole_based")]
+    #[case(CustomMixKind::MassBased, "mass_based")]
+    fn kind_as_str(#[case] sut: CustomMixKind, #[case] expected: &str) {
+        // When
+        let str = sut.as_ref();
+        let static_str: &'static str = sut.into();
+        let display = sut.to_string();
+
+        // Then
+        assert_eq!(str, expected);
+        assert_eq!(static_str, expected);
+        assert_eq!(display, expected);
+    }
+
+    #[rstest]
+    #[case(vec!["mole_based", "MoleBased", "MOLE_BASED"], CustomMixKind::MoleBased)]
+    #[case(vec!["mass_based", "MassBased", "MASS_BASED"], CustomMixKind::MassBased)]
+    fn kind_from_valid_str(#[case] valid: Vec<&str>, #[case] expected: CustomMixKind) {
+        for s in valid {
+            // When
+            let res1 = CustomMixKind::from_str(s).unwrap();
+            let res2 = CustomMixKind::try_from(s).unwrap();
+
+            // Then
+            assert_eq!(res1, expected);
+            assert_eq!(res2, expected);
+        }
+    }
+
+    #[rstest]
+    #[case("")]
+    #[case("volume_based")]
+    fn kind_from_invalid_str(#[case] invalid: &str) {
+        // When
+        let err1 = CustomMixKind::from_str(invalid).unwrap_err();
+        let err2 = CustomMixKind::try_from(invalid).unwrap_err();
+
+        // Then
+        assert_eq!(err1, err2);
+        assert_eq!(err1.target(), "CustomMixKind");
+        assert_eq!(err1.value(), invalid);
+    }
+
     #[cfg(feature = "serde")]
     #[rstest]
     #[case(CustomMixKind::MoleBased, r#""mole_based""#)]
@@ -683,6 +716,20 @@ mod tests {
         // Then
         assert_eq!(json, expected);
         assert_eq!(deserialized, sut);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#""MoleBased""#, CustomMixKind::MoleBased)]
+    #[case(r#""MOLE_BASED""#, CustomMixKind::MoleBased)]
+    #[case(r#""MassBased""#, CustomMixKind::MassBased)]
+    #[case(r#""MASS_BASED""#, CustomMixKind::MassBased)]
+    fn serde_kind_aliases(#[case] json: &str, #[case] expected: CustomMixKind) {
+        // When
+        let res: CustomMixKind = serde_json::from_str(json).unwrap();
+
+        // Then
+        assert_eq!(res, expected);
     }
 
     #[cfg(feature = "serde")]
