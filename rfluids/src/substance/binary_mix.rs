@@ -101,7 +101,7 @@ pub enum BinaryMixKind {
     /// # See Also
     ///
     /// - [MAM2 Fitting Report](https://coolprop.org/_downloads/80ceb7a3f0ef19024df7102ede7abf1c/MAM2_fitreport.pdf)
-    #[strum(to_string = "MAM2", props(min_fraction = "0.08", max_fraction = "0.24"))]
+    #[strum(to_string = "MAM2", props(min_fraction = "0.078", max_fraction = "0.236"))]
     MAM2,
 
     /// Calcium chloride aqueous solution.
@@ -117,7 +117,7 @@ pub enum BinaryMixKind {
     /// # See Also
     ///
     /// - [MCA2 Fitting Report](https://coolprop.org/_downloads/7f1f22344947f75279e127d261ed1bb4/MCA2_fitreport.pdf)
-    #[strum(to_string = "MCA2", props(min_fraction = "0.09", max_fraction = "0.29"))]
+    #[strum(to_string = "MCA2", props(min_fraction = "0.09", max_fraction = "0.294"))]
     MCA2,
 
     /// Ethanol aqueous solution.
@@ -165,7 +165,7 @@ pub enum BinaryMixKind {
     /// # See Also
     ///
     /// - [MGL2 Fitting Report](https://coolprop.org/_downloads/9129c94c0b61a92d578721eb3244a8d9/MGL2_fitreport.pdf)
-    #[strum(to_string = "MGL2", props(min_fraction = "0.20", max_fraction = "0.63"))]
+    #[strum(to_string = "MGL2", props(min_fraction = "0.195", max_fraction = "0.63"))]
     MGL2,
 
     /// MIT seawater model.
@@ -237,7 +237,7 @@ pub enum BinaryMixKind {
     /// # See Also
     ///
     /// - [MMA2 Fitting Report](https://coolprop.org/_downloads/ac5e575a586e468e1df740bba389068a/MMA2_fitreport.pdf)
-    #[strum(to_string = "MMA2", props(min_fraction = "0.08", max_fraction = "0.47"))]
+    #[strum(to_string = "MMA2", props(min_fraction = "0.078", max_fraction = "0.474"))]
     MMA2,
 
     /// Magnesium chloride aqueous solution.
@@ -253,7 +253,7 @@ pub enum BinaryMixKind {
     /// # See Also
     ///
     /// - [MMG2 Fitting Report](https://coolprop.org/_downloads/3f60e26eeef0be3d41f2bf5410c6456e/MMG2_fitreport.pdf)
-    #[strum(to_string = "MMG2", props(min_fraction = "0.00", max_fraction = "0.21"))]
+    #[strum(to_string = "MMG2", props(min_fraction = "0.00", max_fraction = "0.205"))]
     MMG2,
 
     /// Sodium chloride aqueous solution.
@@ -293,7 +293,7 @@ pub enum BinaryMixKind {
     /// # See Also
     ///
     /// - [VCA Fitting Report](https://coolprop.org/_downloads/3d545447ca28deec34e87f4e2c7372e5/VCA_fitreport.pdf)
-    #[strum(to_string = "VCA", props(min_fraction = "0.15", max_fraction = "0.30"))]
+    #[strum(to_string = "VCA", props(min_fraction = "0.147", max_fraction = "0.299"))]
     VCA,
 
     /// VDI potassium carbonate aqueous solution.
@@ -301,7 +301,7 @@ pub enum BinaryMixKind {
     /// # See Also
     ///
     /// - [VKC Fitting Report](https://coolprop.org/_downloads/f5f494464726eef64bef309a06a231b9/VKC_fitreport.pdf)
-    #[strum(to_string = "VKC", props(min_fraction = "0.13", max_fraction = "0.39"))]
+    #[strum(to_string = "VKC", props(min_fraction = "0.128", max_fraction = "0.389"))]
     VKC,
 
     /// VDI methanol aqueous solution.
@@ -317,7 +317,7 @@ pub enum BinaryMixKind {
     /// # See Also
     ///
     /// - [VMG Fitting Report](https://coolprop.org/_downloads/85befc9ba3e20979e025731d8b27461a/VMG_fitreport.pdf)
-    #[strum(to_string = "VMG", props(min_fraction = "0.07", max_fraction = "0.21"))]
+    #[strum(to_string = "VMG", props(min_fraction = "0.072", max_fraction = "0.206"))]
     VMG,
 
     /// VDI sodium chloride aqueous solution.
@@ -325,7 +325,7 @@ pub enum BinaryMixKind {
     /// # See Also
     ///
     /// - [VNA Fitting Report](https://coolprop.org/_downloads/38a80b6ad28ae9ce214391a3c87c962e/VNA_fitreport.pdf)
-    #[strum(to_string = "VNA", props(min_fraction = "0.07", max_fraction = "0.23"))]
+    #[strum(to_string = "VNA", props(min_fraction = "0.07", max_fraction = "0.231"))]
     VNA,
 
     /// ASHRAE ethylene glycol aqueous solution.
@@ -686,15 +686,15 @@ mod tests {
     #[case(IcePG, 0.05, 0.35)]
     #[case(LiBr, 0.00, 0.75)]
     #[case(MAM, 0.00, 0.30)]
-    #[case(MAM2, 0.08, 0.24)]
+    #[case(MAM2, 0.078, 0.236)]
     #[case(MCA, 0.00, 0.30)]
-    #[case(MCA2, 0.09, 0.29)]
+    #[case(MCA2, 0.09, 0.294)]
     #[case(MEA, 0.00, 0.60)]
     #[case(MEA2, 0.11, 0.60)]
     #[case(MEG, 0.00, 0.60)]
     #[case(MEG2, 0.00, 0.56)]
     #[case(MGL, 0.00, 0.60)]
-    #[case(MGL2, 0.20, 0.63)]
+    #[case(MGL2, 0.195, 0.63)]
     #[case(MITSW, 0.00, 0.12)]
     #[case(MKA, 0.00, 0.45)]
     #[case(MKA2, 0.11, 0.41)]
@@ -703,18 +703,18 @@ mod tests {
     #[case(MKF, 0.00, 0.48)]
     #[case(MLI, 0.00, 0.24)]
     #[case(MMA, 0.00, 0.60)]
-    #[case(MMA2, 0.08, 0.47)]
+    #[case(MMA2, 0.078, 0.474)]
     #[case(MMG, 0.00, 0.30)]
-    #[case(MMG2, 0.00, 0.21)]
+    #[case(MMG2, 0.00, 0.205)]
     #[case(MNA, 0.00, 0.23)]
     #[case(MNA2, 0.00, 0.23)]
     #[case(MPG, 0.00, 0.60)]
     #[case(MPG2, 0.15, 0.57)]
-    #[case(VCA, 0.15, 0.30)]
-    #[case(VKC, 0.13, 0.39)]
+    #[case(VCA, 0.147, 0.299)]
+    #[case(VKC, 0.128, 0.389)]
     #[case(VMA, 0.10, 0.90)]
-    #[case(VMG, 0.07, 0.21)]
-    #[case(VNA, 0.07, 0.23)]
+    #[case(VMG, 0.072, 0.206)]
+    #[case(VNA, 0.07, 0.231)]
     #[case(AEG, 0.10, 0.60)]
     #[case(AKF, 0.40, 1.00)]
     #[case(AL, 0.10, 0.60)]
@@ -739,6 +739,36 @@ mod tests {
         // Then
         assert_eq!(min, expected_min);
         assert_eq!(max, expected_max);
+    }
+
+    #[test]
+    fn min_max_fractions_coolprop() {
+        use crate::{
+            fluid::backend::DefaultBackend,
+            io::{FluidInputPair, FluidTrivialParam},
+            native::AbstractState,
+        };
+
+        for sut in BinaryMixKind::iter() {
+            // Given
+            let mut state = AbstractState::new(sut.default_backend().name(), sut.as_ref()).unwrap();
+
+            // When
+            let expected_min = state.keyed_output(FluidTrivialParam::MinFraction).unwrap();
+            let expected_max = state.keyed_output(FluidTrivialParam::MaxFraction).unwrap();
+            let t_safe = state.keyed_output(FluidTrivialParam::TMax).unwrap() - 1.0;
+
+            // Then
+            assert_eq!(sut.min_fraction(), expected_min, "min_fraction mismatch for `{sut:?}`");
+            assert_eq!(sut.max_fraction(), expected_max, "max_fraction mismatch for `{sut:?}`");
+            for fraction in [sut.min_fraction(), sut.max_fraction()] {
+                state.set_fractions(&[fraction]).unwrap();
+                assert!(
+                    state.update(FluidInputPair::PT, 10e6, t_safe).is_ok(),
+                    "`{sut:?}` failed to update at boundary fraction `{fraction}`"
+                );
+            }
+        }
     }
 
     #[test]
