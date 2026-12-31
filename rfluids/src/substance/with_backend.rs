@@ -111,7 +111,7 @@ impl<'de> serde::Deserialize<'de> for SubstanceWithBackend {
             {
                 let mut substance: Option<Substance> = None;
                 let mut backend: Option<Backend> = None;
-                while let Some(key) = map.next_key::<String>()? {
+                while let Some(key) = map.next_key::<crate::serde::FieldKey<'de>>()? {
                     match key.as_str() {
                         "substance" => {
                             if substance.is_some() {

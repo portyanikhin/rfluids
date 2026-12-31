@@ -397,7 +397,7 @@ impl<'de> serde::Deserialize<'de> for CustomMix {
             {
                 let mut kind: Option<CustomMixKind> = None;
                 let mut components: Option<Vec<(Pure, f64)>> = None;
-                while let Some(key) = map.next_key::<String>()? {
+                while let Some(key) = map.next_key::<crate::serde::FieldKey<'de>>()? {
                     match key.as_str() {
                         "kind" => {
                             if kind.is_some() {

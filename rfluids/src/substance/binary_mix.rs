@@ -615,7 +615,7 @@ impl<'de> serde::Deserialize<'de> for BinaryMix {
             {
                 let mut kind: Option<BinaryMixKind> = None;
                 let mut fraction: Option<f64> = None;
-                while let Some(key) = map.next_key::<String>()? {
+                while let Some(key) = map.next_key::<crate::serde::FieldKey<'de>>()? {
                     match key.as_str() {
                         "kind" => {
                             if kind.is_some() {

@@ -1,10 +1,52 @@
 use std::{
+    borrow::Cow,
     fmt::{self, Display, Formatter},
     marker::PhantomData,
     str::FromStr,
 };
 
-use serde::de::{self, Deserializer, Visitor};
+use serde::de::{self, Deserialize, Deserializer, Visitor};
+
+pub(crate) struct FieldKey<'de>(Cow<'de, str>);
+
+impl FieldKey<'_> {
+    pub(crate) fn as_str(&self) -> &str {
+        self.0.as_ref()
+    }
+}
+
+impl<'de> Deserialize<'de> for FieldKey<'de> {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        struct FieldKeyVisitor;
+
+        impl<'de> Visitor<'de> for FieldKeyVisitor {
+            type Value = FieldKey<'de>;
+
+            fn expecting(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+                formatter.write_str("a field name")
+            }
+
+            fn visit_borrowed_str<E>(self, value: &'de str) -> Result<Self::Value, E>
+            where
+                E: de::Error,
+            {
+                Ok(FieldKey(Cow::Borrowed(value)))
+            }
+
+            fn visit_str<E>(self, value: &str) -> Result<Self::Value, E>
+            where
+                E: de::Error,
+            {
+                Ok(FieldKey(Cow::Owned(value.to_owned())))
+            }
+        }
+
+        deserializer.deserialize_identifier(FieldKeyVisitor)
+    }
+}
 
 pub(crate) fn deserialize_from_str<'de, T, D>(deserializer: D) -> Result<T, D::Error>
 where
@@ -61,3 +103,37 @@ macro_rules! impl_serde_str {
 }
 
 pub(crate) use impl_serde_str;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn field_key_borrowed() {
+        // When
+        let res: FieldKey<'_> = serde_json::from_str(r#""kind""#).unwrap();
+
+        // Then
+        assert!(matches!(res.0, Cow::Borrowed("kind")));
+        assert_eq!(res.as_str(), "kind");
+    }
+
+    #[test]
+    fn field_key_owned() {
+        // When
+        let res: FieldKey<'_> = serde_json::from_str(r#""\u006bind""#).unwrap();
+
+        // Then
+        assert!(matches!(res.0, Cow::Owned(_)));
+        assert_eq!(res.as_str(), "kind");
+    }
+
+    #[test]
+    fn field_key_invalid_type() {
+        // When
+        let err = serde_json::from_str::<FieldKey<'_>>("42").err().unwrap();
+
+        // Then
+        assert!(err.to_string().contains("a field name"));
+    }
+}
