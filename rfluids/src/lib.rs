@@ -222,6 +222,7 @@
 //! <a href="https://github.com/portyanikhin/rfluids/blob/main/LICENSE">MIT License</a>
 //! </sup>
 
+#![cfg_attr(docsrs, feature(doc_cfg))]
 #![warn(missing_docs)]
 
 mod cache;

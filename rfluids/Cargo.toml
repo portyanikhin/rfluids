@@ -11,6 +11,10 @@ license.workspace = true
 keywords = ["CoolProp", "fluids", "mixtures", "humid-air", "thermodynamics"]
 categories = ["api-bindings", "science"]
 
+[package.metadata.docs.rs]
+features = ["serde"]
+rustdoc-args = ["--cfg", "docsrs"]
+
 [features]
 regen-bindings = ["coolprop-sys/regen-bindings"]
 serde = ["dep:serde"]

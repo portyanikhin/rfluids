@@ -54,7 +54,7 @@
       "type": "process",
       "group": "build",
       "command": "cargo",
-      "args": ["doc", "--no-deps", "--all-features", "--open"],
+      "args": ["doc", "--no-deps", "--features", "rfluids/serde", "--open"],
       "options": {
         "shell": {
           "executable": "sh",
