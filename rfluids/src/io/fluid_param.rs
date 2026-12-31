@@ -70,6 +70,7 @@ use crate::ParseError;
     parse_err_ty = crate::ParseError,
     parse_err_fn = crate::ParseError::new::<Self>
 )]
+#[cfg_attr(test, derive(strum_macros::EnumIter))]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum FluidParam {
@@ -224,7 +225,7 @@ pub enum FluidParam {
     Prandtl = 55,
 
     /// Sound speed **\[m/s\]**.
-    #[strum(to_string = "speed_sound", serialize = "speed_of_sound", serialize = "A")]
+    #[strum(to_string = "speed_of_sound", serialize = "speed_sound", serialize = "A")]
     SoundSpeed = 56,
 
     /// Isothermal compressibility **\[1/Pa\]**.
@@ -387,6 +388,7 @@ impl TryFrom<f64> for FluidParam {
     parse_err_ty = crate::ParseError,
     parse_err_fn = crate::ParseError::new::<Self>
 )]
+#[cfg_attr(test, derive(strum_macros::EnumIter))]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum FluidTrivialParam {
@@ -404,7 +406,7 @@ pub enum FluidTrivialParam {
     MolarMass = 2,
 
     /// Acentric factor **\[dimensionless\]**.
-    #[strum(to_string = "acentric_factor", serialize = "acentric")]
+    #[strum(to_string = "acentric", serialize = "acentric_factor")]
     AcentricFactor = 3,
 
     /// Reducing point molar density **\[mol/m³\]**.
@@ -432,11 +434,11 @@ pub enum FluidTrivialParam {
     DMassCritical = 9,
 
     /// Critical point pressure **\[Pa\]**.
-    #[strum(to_string = "P_critical", serialize = "Pcrit")]
+    #[strum(to_string = "p_critical", serialize = "Pcrit")]
     PCritical = 10,
 
     /// Reducing point pressure **\[Pa\]**.
-    #[strum(to_string = "P_reducing")]
+    #[strum(to_string = "p_reducing")]
     PReducing = 11,
 
     /// Triple point temperature **\[K\]**.
@@ -444,7 +446,7 @@ pub enum FluidTrivialParam {
     TTriple = 12,
 
     /// Triple point pressure **\[Pa\]**.
-    #[strum(to_string = "P_triple", serialize = "Ptriple")]
+    #[strum(to_string = "p_triple", serialize = "Ptriple")]
     PTriple = 13,
 
     /// Minimum temperature **\[K\]**.
@@ -537,29 +539,34 @@ crate::serde::impl_serde_str!(FluidParam, FluidTrivialParam);
 
 #[cfg(test)]
 mod tests {
+    use core::ffi::c_long;
     use std::{
+        ffi::CString,
         fmt::{Debug, Display},
         str::FromStr,
     };
 
+    use coolprop_sys::COOLPROP;
     use rstest::*;
+    use strum::IntoEnumIterator;
 
     use super::{FluidParam::*, FluidTrivialParam::*, *};
+    use crate::{native::CoolProp, substance::Pure};
 
     #[rstest]
     #[case(GasConstant, "gas_constant")]
     #[case(MolarMass, "molar_mass")]
-    #[case(AcentricFactor, "acentric_factor")]
+    #[case(AcentricFactor, "acentric")]
     #[case(DMolarReducing, "rhomolar_reducing")]
     #[case(DMolarCritical, "rhomolar_critical")]
     #[case(TReducing, "T_reducing")]
     #[case(TCritical, "T_critical")]
     #[case(DMassReducing, "rhomass_reducing")]
     #[case(DMassCritical, "rhomass_critical")]
-    #[case(PCritical, "P_critical")]
-    #[case(PReducing, "P_reducing")]
+    #[case(PCritical, "p_critical")]
+    #[case(PReducing, "p_reducing")]
     #[case(TTriple, "T_triple")]
-    #[case(PTriple, "P_triple")]
+    #[case(PTriple, "p_triple")]
     #[case(TMin, "T_min")]
     #[case(TMax, "T_max")]
     #[case(PMax, "P_max")]
@@ -602,7 +609,7 @@ mod tests {
     #[case(Conductivity, "conductivity")]
     #[case(SurfaceTension, "surface_tension")]
     #[case(Prandtl, "Prandtl")]
-    #[case(SoundSpeed, "speed_sound")]
+    #[case(SoundSpeed, "speed_of_sound")]
     #[case(IsothermalCompressibility, "isothermal_compressibility")]
     #[case(IsobaricExpansionCoefficient, "isobaric_expansion_coefficient")]
     #[case(IsentropicExpansionCoefficient, "isentropic_expansion_coefficient")]
@@ -650,17 +657,17 @@ mod tests {
     #[rstest]
     #[case(vec!["gas_constant"], GasConstant)]
     #[case(vec!["molar_mass", "M", "molarmass", "molemass"], MolarMass)]
-    #[case(vec!["acentric_factor", "acentric"], AcentricFactor)]
+    #[case(vec!["acentric", "acentric_factor"], AcentricFactor)]
     #[case(vec!["rhomolar_reducing"], DMolarReducing)]
     #[case(vec!["rhomolar_critical"], DMolarCritical)]
     #[case(vec!["T_reducing"], TReducing)]
     #[case(vec!["T_critical", "Tcrit"], TCritical)]
     #[case(vec!["rhomass_reducing"], DMassReducing)]
     #[case(vec!["rhomass_critical", "rhocrit"], DMassCritical)]
-    #[case(vec!["P_critical", "Pcrit"], PCritical)]
-    #[case(vec!["P_reducing"], PReducing)]
+    #[case(vec!["p_critical", "P_critical", "Pcrit"], PCritical)]
+    #[case(vec!["p_reducing", "P_reducing"], PReducing)]
     #[case(vec!["T_triple", "Ttriple"], TTriple)]
-    #[case(vec!["P_triple", "Ptriple"], PTriple)]
+    #[case(vec!["p_triple", "P_triple", "Ptriple"], PTriple)]
     #[case(vec!["T_min", "Tmin"], TMin)]
     #[case(vec!["T_max", "Tmax"], TMax)]
     #[case(vec!["P_max", "Pmax"], PMax)]
@@ -1017,6 +1024,33 @@ mod tests {
         assert_eq!(err2.value(), invalid.to_string());
     }
 
+    #[test]
+    fn coolprop_param_index() {
+        // Given
+        let coolprop = COOLPROP.shared_access();
+
+        // When / Then
+        for sut in FluidParam::iter() {
+            let name = CString::new(sut.as_ref()).unwrap();
+            let idx = unsafe { coolprop.get_param_index(name.as_ptr()) };
+            assert_eq!(idx, c_long::from(u8::from(sut)), "mismatch for `{sut:?}` (`{sut}`)");
+        }
+        for sut in FluidTrivialParam::iter() {
+            let name = CString::new(sut.as_ref()).unwrap();
+            let idx = unsafe { coolprop.get_param_index(name.as_ptr()) };
+            assert_eq!(idx, c_long::from(u8::from(sut)), "mismatch for `{sut:?}` (`{sut}`)");
+        }
+    }
+
+    #[test]
+    fn coolprop_props_si() {
+        // When / Then
+        assert!(CoolProp::props_si(SoundSpeed, P, 101_325.0, T, 293.15, Pure::Water).is_ok());
+        for sut in [AcentricFactor, PCritical, PReducing, PTriple] {
+            assert!(CoolProp::props1_si(sut, Pure::Water).is_ok(), "failed for `{sut:?}`");
+        }
+    }
+
     #[cfg(feature = "serde")]
     #[rstest]
     #[case(T, r#""T""#)]
@@ -1024,6 +1058,7 @@ mod tests {
     #[case(DMass, r#""Dmass""#)]
     #[case(HMass, r#""Hmass""#)]
     #[case(Conductivity, r#""conductivity""#)]
+    #[case(SoundSpeed, r#""speed_of_sound""#)]
     #[case(Phase, r#""Phase""#)]
     fn serde_param(#[case] sut: FluidParam, #[case] expected: &str) {
         // When
@@ -1038,8 +1073,11 @@ mod tests {
     #[cfg(feature = "serde")]
     #[rstest]
     #[case(MolarMass, r#""molar_mass""#)]
+    #[case(AcentricFactor, r#""acentric""#)]
     #[case(TCritical, r#""T_critical""#)]
-    #[case(PCritical, r#""P_critical""#)]
+    #[case(PCritical, r#""p_critical""#)]
+    #[case(PReducing, r#""p_reducing""#)]
+    #[case(PTriple, r#""p_triple""#)]
     #[case(TMax, r#""T_max""#)]
     #[case(GWP100, r#""GWP100""#)]
     fn serde_trivial_param(#[case] sut: FluidTrivialParam, #[case] expected: &str) {
@@ -1057,6 +1095,7 @@ mod tests {
     #[case(r#""L""#, Conductivity)]
     #[case(r#""D""#, DMass)]
     #[case(r#""V""#, DynamicViscosity)]
+    #[case(r#""speed_sound""#, SoundSpeed)]
     fn serde_param_aliases(#[case] json: &str, #[case] expected: FluidParam) {
         // When
         let res: FluidParam = serde_json::from_str(json).unwrap();
@@ -1067,9 +1106,13 @@ mod tests {
 
     #[cfg(feature = "serde")]
     #[rstest]
+    #[case(r#""acentric_factor""#, AcentricFactor)]
     #[case(r#""Tcrit""#, TCritical)]
     #[case(r#""M""#, MolarMass)]
+    #[case(r#""P_critical""#, PCritical)]
     #[case(r#""pcrit""#, PCritical)]
+    #[case(r#""P_reducing""#, PReducing)]
+    #[case(r#""P_triple""#, PTriple)]
     fn serde_trivial_param_aliases(#[case] json: &str, #[case] expected: FluidTrivialParam) {
         // When
         let res: FluidTrivialParam = serde_json::from_str(json).unwrap();
