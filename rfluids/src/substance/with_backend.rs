@@ -83,7 +83,7 @@ impl<'de> serde::Deserialize<'de> for SubstanceWithBackend {
     where
         D: serde::Deserializer<'de>,
     {
-        use serde::de::{self, IgnoredAny, MapAccess, Visitor};
+        use serde::de::{self, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
         struct SubstanceWithBackendVisitor;
 
@@ -92,6 +92,17 @@ impl<'de> serde::Deserialize<'de> for SubstanceWithBackend {
 
             fn expecting(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
                 formatter.write_str("struct SubstanceWithBackend")
+            }
+
+            fn visit_seq<A>(self, mut seq: A) -> Result<Self::Value, A::Error>
+            where
+                A: SeqAccess<'de>,
+            {
+                let substance: Substance =
+                    seq.next_element()?.ok_or_else(|| de::Error::invalid_length(0, &self))?;
+                let backend: Backend =
+                    seq.next_element()?.ok_or_else(|| de::Error::invalid_length(1, &self))?;
+                Ok(SubstanceWithBackend { substance, backend })
             }
 
             fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
@@ -297,5 +308,50 @@ mod tests {
             let mut buf = vec![0u8; len];
             assert!(serde_json::to_writer(buf.as_mut_slice(), &sut).is_err());
         }
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(Substance::from(Pure::Water).into_with_backend(BaseBackend::If97))]
+    #[case(
+        Substance::from(BinaryMixKind::MPG.with_fraction(0.4).unwrap())
+            .into_with_backend(BaseBackend::Heos.with(TabularMethod::Ttse))
+    )]
+    #[case(
+        Substance::from(CustomMix::mole_based([(Pure::Water, 0.8), (Pure::Ethanol, 0.2)]).unwrap())
+            .into_with_default_backend()
+    )]
+    fn serde_binary(#[case] sut: SubstanceWithBackend) {
+        // When
+        let bytes = postcard::to_allocvec(&sut).unwrap();
+        let deserialized: SubstanceWithBackend = postcard::from_bytes(&bytes).unwrap();
+
+        // Then
+        assert_eq!(deserialized, sut);
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde_seq() {
+        // When
+        let res: SubstanceWithBackend =
+            serde_json::from_str(r#"[{"pure":"Water"},"IF97"]"#).unwrap();
+
+        // Then
+        assert_eq!(res, Substance::from(Pure::Water).into_with_backend(BaseBackend::If97));
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case("[]")]
+    #[case(r#"[{"pure":"Water"}]"#)]
+    #[case(r#"["bad","HEOS"]"#)]
+    #[case(r#"[{"pure":"Water"},"Unknown"]"#)]
+    fn serde_seq_invalid(#[case] json: &str) {
+        // When
+        let res: Result<SubstanceWithBackend, _> = serde_json::from_str(json);
+
+        // Then
+        assert!(res.is_err());
     }
 }

@@ -587,7 +587,7 @@ impl<'de> serde::Deserialize<'de> for BinaryMix {
     where
         D: serde::Deserializer<'de>,
     {
-        use serde::de::{self, IgnoredAny, MapAccess, Visitor};
+        use serde::de::{self, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
         struct BinaryMixVisitor;
 
@@ -596,6 +596,17 @@ impl<'de> serde::Deserialize<'de> for BinaryMix {
 
             fn expecting(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
                 formatter.write_str("struct BinaryMix")
+            }
+
+            fn visit_seq<A>(self, mut seq: A) -> Result<Self::Value, A::Error>
+            where
+                A: SeqAccess<'de>,
+            {
+                let kind: BinaryMixKind =
+                    seq.next_element()?.ok_or_else(|| de::Error::invalid_length(0, &self))?;
+                let fraction: f64 =
+                    seq.next_element()?.ok_or_else(|| de::Error::invalid_length(1, &self))?;
+                kind.with_fraction(fraction).map_err(de::Error::custom)
             }
 
             fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
@@ -1094,5 +1105,44 @@ mod tests {
             let mut buf = vec![0u8; len];
             assert!(serde_json::to_writer(buf.as_mut_slice(), &sut).is_err());
         }
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde_binary() {
+        // Given
+        let sut = MPG.with_fraction(0.4).unwrap();
+
+        // When
+        let bytes = postcard::to_allocvec(&sut).unwrap();
+        let deserialized: BinaryMix = postcard::from_bytes(&bytes).unwrap();
+
+        // Then
+        assert_eq!(deserialized, sut);
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde_seq() {
+        // When
+        let res: BinaryMix = serde_json::from_str(r#"["MPG",0.4]"#).unwrap();
+
+        // Then
+        assert_eq!(res, MPG.with_fraction(0.4).unwrap());
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case("[]")]
+    #[case(r#"["MPG"]"#)]
+    #[case(r#"["Unknown",0.4]"#)]
+    #[case(r#"["MPG","bad"]"#)]
+    #[case(r#"["MPG",999.0]"#)]
+    fn serde_seq_invalid(#[case] json: &str) {
+        // When
+        let res: Result<BinaryMix, _> = serde_json::from_str(json);
+
+        // Then
+        assert!(res.is_err());
     }
 }

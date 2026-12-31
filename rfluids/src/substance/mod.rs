@@ -524,10 +524,68 @@ impl<'de> serde::Deserialize<'de> for Substance {
     where
         D: serde::Deserializer<'de>,
     {
-        use serde::de::{self, IgnoredAny, MapAccess, Visitor};
+        use serde::de::{self, EnumAccess, VariantAccess, Visitor};
 
         const VARIANTS: &[&str] =
             &["pure", "incomp_pure", "predefined_mix", "binary_mix", "custom_mix"];
+
+        enum Variant {
+            Pure,
+            IncompPure,
+            PredefinedMix,
+            BinaryMix,
+            CustomMix,
+        }
+
+        impl<'de> serde::Deserialize<'de> for Variant {
+            fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+            where
+                D: serde::Deserializer<'de>,
+            {
+                struct VariantVisitor;
+
+                impl Visitor<'_> for VariantVisitor {
+                    type Value = Variant;
+
+                    fn expecting(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+                        formatter.write_str("variant identifier")
+                    }
+
+                    fn visit_u64<E>(self, value: u64) -> Result<Self::Value, E>
+                    where
+                        E: de::Error,
+                    {
+                        match value {
+                            0 => Ok(Variant::Pure),
+                            1 => Ok(Variant::IncompPure),
+                            2 => Ok(Variant::PredefinedMix),
+                            3 => Ok(Variant::BinaryMix),
+                            4 => Ok(Variant::CustomMix),
+                            _ => Err(de::Error::invalid_value(
+                                de::Unexpected::Unsigned(value),
+                                &"variant index 0 <= i < 5",
+                            )),
+                        }
+                    }
+
+                    fn visit_str<E>(self, value: &str) -> Result<Self::Value, E>
+                    where
+                        E: de::Error,
+                    {
+                        match value {
+                            "pure" => Ok(Variant::Pure),
+                            "incomp_pure" => Ok(Variant::IncompPure),
+                            "predefined_mix" => Ok(Variant::PredefinedMix),
+                            "binary_mix" => Ok(Variant::BinaryMix),
+                            "custom_mix" => Ok(Variant::CustomMix),
+                            _ => Err(de::Error::unknown_variant(value, VARIANTS)),
+                        }
+                    }
+                }
+
+                deserializer.deserialize_identifier(VariantVisitor)
+            }
+        }
 
         struct SubstanceVisitor;
 
@@ -535,32 +593,27 @@ impl<'de> serde::Deserialize<'de> for Substance {
             type Value = Substance;
 
             fn expecting(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
-                formatter.write_str("a map with a single substance variant key")
+                formatter.write_str("enum Substance")
             }
 
-            fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
+            fn visit_enum<A>(self, data: A) -> Result<Self::Value, A::Error>
             where
-                A: MapAccess<'de>,
+                A: EnumAccess<'de>,
             {
-                let Some(key) = map.next_key::<String>()? else {
-                    return Err(de::Error::invalid_length(0, &self));
-                };
-                let substance = match key.as_str() {
-                    "pure" => Substance::Pure(map.next_value()?),
-                    "incomp_pure" => Substance::IncompPure(map.next_value()?),
-                    "predefined_mix" => Substance::PredefinedMix(map.next_value()?),
-                    "binary_mix" => Substance::BinaryMix(map.next_value()?),
-                    "custom_mix" => Substance::CustomMix(map.next_value()?),
-                    other => return Err(de::Error::unknown_variant(other, VARIANTS)),
-                };
-                if map.next_key::<IgnoredAny>()?.is_some() {
-                    return Err(de::Error::custom("expected a single substance variant"));
+                let (variant, access) = data.variant()?;
+                match variant {
+                    Variant::Pure => Ok(Substance::Pure(access.newtype_variant()?)),
+                    Variant::IncompPure => Ok(Substance::IncompPure(access.newtype_variant()?)),
+                    Variant::PredefinedMix => {
+                        Ok(Substance::PredefinedMix(access.newtype_variant()?))
+                    }
+                    Variant::BinaryMix => Ok(Substance::BinaryMix(access.newtype_variant()?)),
+                    Variant::CustomMix => Ok(Substance::CustomMix(access.newtype_variant()?)),
                 }
-                Ok(substance)
             }
         }
 
-        deserializer.deserialize_map(SubstanceVisitor)
+        deserializer.deserialize_enum("Substance", VARIANTS, SubstanceVisitor)
     }
 }
 
@@ -1096,5 +1149,68 @@ mod tests {
 
         // Then
         assert!(res.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(Pure::Water)]
+    #[case(IncompPure::Water)]
+    #[case(PredefinedMix::R444A)]
+    #[case(BinaryMixKind::MPG.with_fraction(0.4).unwrap())]
+    #[case(CustomMix::mass_based([(Pure::Water, 0.6), (Pure::Ethanol, 0.4)]).unwrap())]
+    fn serde_binary(#[case] sut: impl Into<Substance>) {
+        // Given
+        let sut: Substance = sut.into();
+
+        // When
+        let bytes = postcard::to_allocvec(&sut).unwrap();
+        let deserialized: Substance = postcard::from_bytes(&bytes).unwrap();
+
+        // Then
+        assert_eq!(deserialized, sut);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(&[])]
+    #[case(&[0])]
+    #[case(&[5])]
+    fn serde_binary_invalid(#[case] bytes: &[u8]) {
+        // When
+        let res: Result<Substance, _> = postcard::from_bytes(bytes);
+
+        // Then
+        assert!(res.is_err());
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde_invalid_type() {
+        use ::serde::de::{Deserialize, value};
+
+        // Given
+        let deserializer = value::U64Deserializer::<value::Error>::new(42);
+
+        // When
+        let res = Substance::deserialize(deserializer);
+
+        // Then
+        assert!(res.unwrap_err().to_string().contains("enum Substance"));
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde_invalid_variant_type() {
+        use ::serde::de::{Deserialize, value};
+
+        // Given
+        let map = value::MapDeserializer::<_, value::Error>::new([(true, "Water")].into_iter());
+        let deserializer = value::MapAccessDeserializer::new(map);
+
+        // When
+        let res = Substance::deserialize(deserializer);
+
+        // Then
+        assert!(res.unwrap_err().to_string().contains("variant identifier"));
     }
 }

@@ -345,7 +345,7 @@ impl<'de> serde::Deserialize<'de> for CustomMix {
     where
         D: serde::Deserializer<'de>,
     {
-        use serde::de::{self, DeserializeSeed, IgnoredAny, MapAccess, Visitor};
+        use serde::de::{self, DeserializeSeed, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
         struct ComponentsSeed;
 
@@ -369,7 +369,7 @@ impl<'de> serde::Deserialize<'de> for CustomMix {
                     where
                         A: MapAccess<'de>,
                     {
-                        let mut entries = Vec::with_capacity(map.size_hint().unwrap_or(0));
+                        let mut entries = Vec::with_capacity(map.size_hint().unwrap_or(0).min(64));
                         while let Some(entry) = map.next_entry::<Pure, f64>()? {
                             entries.push(entry);
                         }
@@ -388,6 +388,18 @@ impl<'de> serde::Deserialize<'de> for CustomMix {
 
             fn expecting(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
                 formatter.write_str("struct CustomMix")
+            }
+
+            fn visit_seq<A>(self, mut seq: A) -> Result<Self::Value, A::Error>
+            where
+                A: SeqAccess<'de>,
+            {
+                let kind: CustomMixKind =
+                    seq.next_element()?.ok_or_else(|| de::Error::invalid_length(0, &self))?;
+                let components: Vec<(Pure, f64)> = seq
+                    .next_element_seed(ComponentsSeed)?
+                    .ok_or_else(|| de::Error::invalid_length(1, &self))?;
+                CustomMix::new(kind, components).map_err(de::Error::custom)
             }
 
             fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
@@ -821,6 +833,53 @@ mod tests {
             let mut buf = vec![0u8; len];
             assert!(serde_json::to_writer(buf.as_mut_slice(), &sut).is_err());
         }
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(CustomMix::mole_based([(Pure::Water, 0.6), (Pure::Ethanol, 0.4)]).unwrap())]
+    #[case(CustomMix::mass_based([(Pure::Water, 0.6), (Pure::Ethanol, 0.4)]).unwrap())]
+    fn serde_binary(#[case] sut: CustomMix) {
+        // When
+        let bytes = postcard::to_allocvec(&sut).unwrap();
+        let deserialized: CustomMix = postcard::from_bytes(&bytes).unwrap();
+
+        // Then
+        assert_eq!(deserialized, sut);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(
+        r#"["mole_based",{"Water":0.6,"Ethanol":0.4}]"#,
+        CustomMix::mole_based([(Pure::Water, 0.6), (Pure::Ethanol, 0.4)]).unwrap()
+    )]
+    #[case(
+        r#"["mass_based",{"Water":0.6,"Ethanol":0.4}]"#,
+        CustomMix::mass_based([(Pure::Water, 0.6), (Pure::Ethanol, 0.4)]).unwrap()
+    )]
+    fn serde_seq(#[case] json: &str, #[case] expected: CustomMix) {
+        // When
+        let res: CustomMix = serde_json::from_str(json).unwrap();
+
+        // Then
+        assert_eq!(res, expected);
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case("[]")]
+    #[case(r#"["mole_based"]"#)]
+    #[case(r#"["invalid",{"Water":0.6,"Ethanol":0.4}]"#)]
+    #[case(r#"["mole_based",42]"#)]
+    #[case(r#"["mole_based",{"Water":0.5,"H2O":0.5}]"#)]
+    #[case(r#"["mole_based",{"Water":0.4,"Ethanol":0.4}]"#)]
+    fn serde_seq_invalid(#[case] json: &str) {
+        // When
+        let res: Result<CustomMix, _> = serde_json::from_str(json);
+
+        // Then
+        assert!(res.is_err());
     }
 
     fn matches(mix: &CustomMix, expected: [(&str, f64); 2]) -> bool {
